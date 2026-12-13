@@ -30,7 +30,7 @@ const $score=$('score'),$go=$('go')
 let id,callback,anim,stage,time,last,points,combo,tip,stars,pointer,game,record
 const makers={0:pond,1:shave,2:drums,4:grill}
 const rules={
- 0:'長押しでポイを沈め、魚の下で離す。速く動かすと紙が破れるよ。金色は3点、黒は2点。',
+ 0:'短いタップで餌をまく（2回）。魚が集まったら長押しでポイを沈め、輪が光ったら離そう。',
  1:'下のシロップを選び、同じ色の印をなぞろう。違う色に触れると減点。3杯に挑戦！',
  2:'音符が下の輪に重なったら、赤は左、青は右をタップ。キーボードは F と J。',
  4:'穴をタップして生地を流し、黄金色で一度返し、裏も黄金色で取り出そう。焦げたらタップで片付け！'
@@ -77,7 +77,7 @@ function finish(){
  $('rules').textContent=stamps.size===4?'四つの印が揃った！ 境内で大花火を打ち上げよう。':game.result?.()||rules[id]
 }
 function pond(){
- let fish=[],paper=100,net=null,ripples=[],caught=0
+ let fish=[],paper=100,net=null,ripples=[],caught=0,bait=null,feeds=2
  function spawn(i){
   let a=random()*tau,r=i%7===0?3:i%3===0?2:1
   return {x:78+random()*560,y:155+random()*560,a,r,phase:i*5,speed:46+26*r+random()*24}
@@ -93,6 +93,11 @@ function pond(){
   if(!net)return
   const {x,y,start,pressed}=net;net=null
   const held=Math.max(time-start,(performance.now()-pressed)/1000)
+  if(held<.18&&feeds){
+   feeds--;bait={x,y:Math.max(138,y),until:time+2.55}
+   ripples.push({x,y,t:0});tone(810,.24,.07,460)
+   return
+  }
   let n=0,sum=0
   if(held>=.18&&paper>0)fish=fish.filter(f=>{
    if(hypot(f.x-x,f.y-y)>88)return true
@@ -110,17 +115,33 @@ function pond(){
    let x=(j*101)%720,y=j*137%800
    oval(x+sin(time*2+j)*8,y,14+10*cos(time+j),2,'#96faff22')
   }
+  if(bait&&time>=bait.until)bait=null
+  if(bait){
+   const u=(bait.until-time)/2.55
+   ring(bait.x,bait.y,74,'#ffef995e',3,u)
+   for(let j=0;j<17;j++){
+    const a=j*2.4+time*.47,r=(j+1)*3.4*u
+    oval(bait.x+cos(a)*r,bait.y+sin(a)*r,4,3,gold)
+   }
+  }
   if(net){
    paper-=dt*10
    const {x,y}=net
    line(x,y,x+65,y+211,'#b82324',20)
    oval(x,y,89,89,'#fff7df88');ring(x,y,90,'#f44732',10)
-   ring(x,y,99,'#fff7c3',5,Math.min(1,(time-net.start)/.18))
+   ring(x,y,99,time-net.start>.53?red:time-net.start>=.18?'#83ffce':'#fff7c3',7,Math.min(1,(time-net.start)/.18))
    if(paper<=0){net=null;finish()}
   }
   for(let f of fish){
    f.a+=sin(time*2+f.phase)*dt*.69
    let d=net?hypot(net.x-f.x,net.y-f.y):999
+   if(bait){
+    const dx=bait.x+cos(f.phase+time)*42-f.x,dy=bait.y+sin(f.phase+time)*42-f.y
+    if(hypot(dx,dy)<267){
+     const turn=Math.atan2(dy,dx)-f.a
+     f.a+=Math.atan2(sin(turn),cos(turn))*Math.min(1,dt*6)
+    }
+   }
    if(net&&d<135&&time-net.start>.53)f.a=Math.atan2(f.y-net.y,f.x-net.x)
    const s=f.speed*dt*(d<135&&time-net.start>.53?2.1:1)
    f.x+=cos(f.a)*s;f.y+=sin(f.a)*s
@@ -133,14 +154,23 @@ function pond(){
     oval(-42,k*11+9*sin(time*10+f.phase),25,10,fill,-k*.61)
     oval(1,k*19,17,7,fill,-k*.75)
    }
-   oval(0,0,37,21,fill);oval(-6,-7,17,8,f.r===1?'#fff4d8':'#fff9cb55')
+   const body=c.createLinearGradient(0,-21,0,21)
+   body.addColorStop(0,['','#ffca78','#787896','#fff6aa'][f.r]);body.addColorStop(.41,fill)
+   body.addColorStop(1,['','#a61d14','#101326','#be5016'][f.r])
+   oval(0,0,37,21,body)
+   if(f.r===1)oval(-9,-6,15,9,'#fff4d8')
+   for(let j=-2;j<=2;j++)for(let k=-1;k<=1;k++){
+    c.beginPath();c.arc(j*7-4,k*9+2*(j%2),5,2,4.2);c.lineWidth=1.25;c.strokeStyle='#fff8dd66';c.stroke()
+   }
+   oval(5,-11,15,3,'#ffffff77')
    for(let k of [-1,1]){oval(24,11*k,6,6,cream);oval(26,11*k,3.5,4,'#121321')}
    c.restore()
   }
   ripples=ripples.filter(r=>(r.t+=dt)<.7)
   for(let r of ripples){c.globalAlpha=1-r.t/.7;ring(r.x,r.y,30+150*r.t,'#cfffff',4);c.globalAlpha=1}
-  rect(0,0,720,88,'#071b2be8',0);text('ポイ',77,44)
+  rect(0,0,720,88,'#071b2be8',0);text('餌 × '+feeds,76,44,30,gold)
   rect(142,33,295,22,'#425469');rect(142,33,Math.max(.1,paper*2.95),22,paper>30?'#6de6c4':red)
+  text('ポイ',287,45,20,'#152942')
   text(Math.max(0,Math.ceil(32-time))+' 秒',596,45,37)
   if(time>=32)finish()
  }

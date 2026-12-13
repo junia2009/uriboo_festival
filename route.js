@@ -1,8 +1,9 @@
 // Walkable footprints in metres. Side branches connect only across the river.
-export function height(z){
+export function height(z,x=0){
+ if(Math.abs(x)>=19.36)return 6
  return Math.min(6,Math.max(0,(z-22)/2))+Math.min(6,Math.max(0,(z-38)/2))
 }
-export const stairs=z=>(z>22&&z<34)||(z>38&&z<50)
+export const stairs=(z,x=0)=>Math.abs(x)<19.36&&((z>22&&z<34)||(z>38&&z<50))
 export function valid(x,z){
  const a=Math.abs(x)
  if(z>59||z< -27.4)return false
@@ -20,5 +21,5 @@ export function slide(p,dx,dz){
   if(valid(p.x+dx/n,p.z))p.x+=dx/n
   if(valid(p.x,p.z+dz/n))p.z+=dz/n
  }
- p.y=height(p.z)
+ p.y=height(p.z,p.x)
 }

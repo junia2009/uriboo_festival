@@ -1,3 +1,4 @@
+import {buildRiver} from './river'
 import * as T from 'three'
 const {PI,sin,cos,abs}=Math
 export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit,glow,flat}){
@@ -114,34 +115,7 @@ export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit
   for(let start of [22,38])for(let j=1;j<=11;j+=3)glow(s*3.21,(start===22?0:6)+j*.5+1.43,start+j+.35,3)
   for(let j=0;j<16;j+=3)for(let k of [-1,1])glow(s*(j+3.5),7.76,36+k*3.08,2)
  }
- const clock={value:0}
- const river=new T.Mesh(new T.PlaneGeometry(280,16),new T.ShaderMaterial({
-  uniforms:{clock},vertexShader:`varying vec3 p;
-  void main(){vec4 wp=modelMatrix*vec4(position,1.);p=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
-  fragmentShader:`varying vec3 p;uniform float clock;
-  void main(){
-   vec2 v=p.xz;
-   float a=sin(v.y*33.+sin(v.x*5.+clock)+clock*2.)*.5+sin(v.y*18.+v.x*2.-clock)*.37;
-   float b=sin(v.y*70.+v.x*5.-clock*2.);
-   float shimmer=pow(max(0.,a+.18*b),3.);
-   float d=abs(mod(v.x+.75+a*.32,3.)-1.5);
-   vec3 color=mix(vec3(.026,.047,.128),vec3(.21,.16,.34),.5+.44*a);
-   color+=vec3(1.,.35,.105)*exp(-d*3.)*(.26+shimmer*1.8);
-   color+=vec3(.52,.36,.31)*shimmer;
-   gl_FragColor=vec4(color,1.);
-  }`
- }))
- river.position.set(0,4.04,36);river.rotation.x=-PI/2;world.add(river)
- const boats=[]
- for(let i=0;i<56;i++){
-  const g=new T.Group()
-  for(let [w,h,y,col] of [[.56,.06,0,0x3d1723],[.347,.475,.262,i%3?0xffb548:0xff6945],[.4,.04,.512,0x742338]]){
-   let part=new T.Mesh(cube,new T.MeshBasicMaterial({color:col}));part.scale.set(w,h,w);part.position.y=y;g.add(part)
-  }
-  const s=new T.Sprite(new T.SpriteMaterial({map:textureGlow(),transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
-  s.scale.set(2.5,2.5,1);s.position.y=.27;g.add(s)
-  g.position.set(rand()*122-61,4.09,rand()*13+29);world.add(g);boats.push(g)
- }
+ const river=buildRiver(world,texture,rand,cube,flat)
  function textureGlow(){
   return textureGlow.value??=texture(64,64,c=>{
    let g=c.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'#ffc653cf');g.addColorStop(.4,'#ff67303b');g.addColorStop(1,'#ff561000')
@@ -156,14 +130,21 @@ export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit
  motes.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
  const firefly=textureGlow();const bugs=new T.Points(motes,new T.PointsMaterial({map:firefly,size:.139,color:0xffd486,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending}))
  world.add(bugs)
- return {sky,launch(){
-  const g=boats[0];g.position.set(-23,4.1,29.96)
- },tick(t,eye,dt){
-  clock.value=t;sky.position.copy(eye.position);moon.position.copy(eye.position).add(new T.Vector3(-26,21,-126))
+ const dusk={value:0}
+ sky.material.onBeforeCompile=shader=>{
+  shader.uniforms.night=dusk
+  shader.fragmentShader='uniform float night;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  vec3 col=diffuseColor.rgb;
+  float stars=smoothstep(.25,.76,min(col.r,col.b));
+  vec3 midnight=vec3(.004,.008,.039)+vec3(.056,.112,.32)*col.b+vec3(.073,.017,.059)*col.r;
+  diffuseColor.rgb=mix(col,midnight+stars*vec3(.52,.67,.96),night);
+  `)
+ }
+ return {sky,river,tick(t,eye,dt,night){
+  dusk.value=night;sky.position.copy(eye.position)
+  moon.position.copy(eye.position).add(new T.Vector3(-26+8*night,21+9*night,-126))
   bugs.position.set(sin(t*.36),.43*cos(t*.72),sin(.59*t))
-  boats.forEach((g,i)=>{
-   g.position.x-=dt*(i===0?1.18:.44);if(g.position.x< -64)g.position.x=64
-   g.rotation.y=t*.15+i;g.position.y=4.12+.046*sin(2*t+i);g.rotation.z=.06*sin(1.6*t+i)
-  })
+  bugs.material.opacity=.62+night*.37
+  river.tick(t,eye,dt,night)
  }}
 }

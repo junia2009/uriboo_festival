@@ -1,3 +1,4 @@
+import {memories} from './memories'
 import {lanternRun} from './lanternRun'
 import {finish} from './finish'
 import {valley} from './valley'
@@ -17,7 +18,7 @@ function resize(){
 }
 resize();addEventListener('resize',resize)
 world.fog=new T.FogExp2(0x86648c,.0108)
-world.add(new T.HemisphereLight(0xffe6f1,0x9686e4,1.42))
+const hemi=new T.HemisphereLight(0xffe6f1,0x9686e4,1.42);world.add(hemi)
 const sun=new T.DirectionalLight(0xffc08b,1.94);sun.position.set(-3,4,-4);world.add(sun)
 function texture(w,h,paint){
  const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h)
@@ -67,6 +68,15 @@ const pool=new T.MeshBasicMaterial({map:texture(512,512,(c,w,h)=>{
 }),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 function light(x,z,w,h){shape(flat,pool,0xffffff,x,.012,z,w,h,1,-pi/2)}
 const timber=0x41232a
+const pennants=['奉納','宵祭り','納涼'].map(label=>texture(128,448,c=>{
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=c.strokeStyle='#ffedbf'
+ c.lineWidth=4;c.beginPath();c.arc(64,66,44,0,2*pi);c.stroke()
+ c.font='bold 67px serif';c.fillText('祭',64,68)
+ c.font='bold 96px serif'
+ Array.from(label).forEach((ch,j)=>c.fillText(ch,64,265+(j-(label.length-1)/2)*109))
+ c.fillRect(10,428,108,4);c.fillRect(10,440,108,4)
+}))
+for(let s of [-1,1])for(let j=0;j<6;j++)panel(pennants[(j+1+s)%3],s*3.224,2.17,j*6-15,.53,1.81,-s*pi/2)
 const stalls=[],people=[]
 const names=['金魚すくい','かき氷','太鼓遊び','りんご飴','たこ焼き','綿あめ','焼きもろこし','ラムネ']
 
@@ -340,12 +350,15 @@ function release(e){
 for(let ev of ['pointerup','pointercancel'])addEventListener(ev,release)
 addEventListener('blur',()=>{keys.clear();release()})
 addEventListener('keydown',e=>{
- if(!started||book.open||race.active)return
+ if(!started||book.open||race.active||album.busy)return
+ if(watching){if(e.code==='Escape')$('bank').click();if(e.code==='KeyP')album.requestShot();return}
  if(playing){if(e.code==='Escape')$('back').click();return}
  keys.add(e.code)
  if(e.repeat)return
  if(e.code==='KeyE'&&near)$('action').click()
  if(e.code==='KeyV')toggle()
+ if(e.code==='KeyP')album.requestShot()
+ if(e.code==='KeyT')$('clock').click()
  if(e.code==='KeyH')scenic()
  if(e.code==='KeyM')$('place').click()
  if(e.code==='KeyR')resetAngle()
@@ -357,24 +370,49 @@ $('start').onclick=()=>{
  started=true;$('intro').hidden=true;$('hud').hidden=false;sound()
  notice(matchMedia('(pointer:fine)').matches?'WASD 移動　Shift 走る　ドラッグ 視点　E 調べる　M 地図':'左下で歩く　右側をなぞって見回す',5500)
 }
+let night=0,nightTarget=0,watching=false
+const evening=new T.Color(0x86648c),midnight=new T.Color(0x24274d)
+const sunset=new T.Color(0xffc08b),cool=new T.Color(0x9cb8ff)
+function freeze(){release();keys.clear();vx=vz=0}
+const album=memories(view,tone,freeze)
+$('clock').onclick=()=>{
+ nightTarget=1-nightTarget
+ $('clock').textContent=nightTarget?'夕へ':'夜へ'
+ notice(nightTarget?'夜の帳が下りる。':'夕暮れの町へ。',1900)
+}
+$('bank').onclick=()=>{
+ freeze();watching=false;$('watch').hidden=true;$('hud').hidden=false
+}
+function lightScene(dt){
+ night+=(nightTarget-night)*(1-Math.exp(-dt*1.64))
+ hemi.intensity=1.42-.71*night
+ sun.color.copy(sunset).lerp(cool,night);sun.intensity=1.94-.97*night
+ world.fog.color.copy(evening).lerp(midnight,night)
+ lamp.intensity=3.85+night*1.35
+}
 let sent=false
 try{sent=localStorage.yoiRiver==='1'}catch{}
 $('action').onclick=()=>{
  if(!near)return
  release();keys.clear();vx=vz=0;$('hint').hidden=true
- if(near.id===11){
-  sent=true;try{localStorage.yoiRiver='1'}catch{}
-  valleyScene.launch();yaw=.22;pitch=-.56;manual=true
-  notice('川の先へ、小さな灯りが流れていく。');tone(880,1.8,.06,650);return
+ if(near.id===11||near.id===9){
+  const boat=near.id===11
+  album.compose(boat,message=>{
+   if(boat){
+    sent=watching=true;try{localStorage.yoiRiver='1'}catch{}
+    valleyScene.river.launch(message);$('watch').hidden=false;$('hud').hidden=true
+    tone(880,1.8,.06,650)
+   }else{
+    inscribe(message);plaque.visible=true
+    try{localStorage.yoiWish='1'}catch{}
+    player.z=-24.69;player.x=4.91;yaw=-pi/2;pitch=-.214;manual=true;first=true;$('lens').textContent='追従'
+    notice('願いを絵馬に託した。',2300);tone(1180,.65,.085,790)
+   }
+  });return
  }
- if(near.id===9||near.id===10){
-  const ema=near.id===9
-  yaw=ema?-pi/2:pi/2;pitch=ema?-.12:-.39;manual=true
-  if(!first){first=true;$('lens').textContent='追従'}
-  if(ema)plaque.visible=true
-  if(ema)try{localStorage.yoiWish='1'}catch{}
-  notice(ema?'絵馬に「また来年も」と書き添えた。':'ひんやりした水が、指先を伝った。')
-  tone(ema?1180:380,.65,.085,ema?790:1150);return
+ if(near.id===10){
+  yaw=pi/2;pitch=-.39;manual=true;first=true;$('lens').textContent='追従'
+  notice('ひんやりした水が、指先を伝った。');tone(380,.65,.085,1150);return
  }
  if(near.id===8){
   yaw=0;pitch=player.z>30?.118:.66;manual=true;age=10
@@ -383,6 +421,7 @@ $('action').onclick=()=>{
  }
  openStall(near.id,names[near.id],()=>{keys.clear();if(stamps.size===4)age=5})
 }
+const calls=['餌で集めて、一気にすくおう','三杯、きれいに仕上げてね','太鼓の音に合わせておいで','ぱりっと、ひと口どうぞ','焼きたてが一番だよ','ふわふわ、できたてだよ','醤油の焦げたいい匂い','冷えてるよ、一本どうぞ']
 let lastText=''
 const book=$('book')
 $('place').onclick=()=>{
@@ -457,14 +496,16 @@ function walk(dt){
  $('action').hidden=!near
  if(near){
   let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size===4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
+  const call=calls[near.id]||''
+  if($('action').dataset.call!==call)$('action').dataset.call=call
   if($('action').textContent!==label)$('action').textContent=label
  }
  return dist/Math.max(.001,dt)
 }
 function camera(dt,t,speed){
- const p=player,high=height(p.z)
+ const p=player,high=height(p.z,p.x)
  if(!manual){
-  const down=stairs(p.z)
+  const down=stairs(p.z,p.x)
   const aim=!started?-.207:first?(down?-.29:0):down?-.375:p.z>50?-.25:-.135
   pitch+=(aim-pitch)*(1-Math.exp(-dt*4))
  }
@@ -477,11 +518,13 @@ function camera(dt,t,speed){
  }
  if(range<1.56)range=0
  const y=high+(race.active?1.47:1.17)-(range?range*Math.tan(pitch):-.51)
- eye.position.set(p.x+range*s,Math.max(y,height(p.z+range*c)+1.01)+(range?0:.018*sin(bob)),p.z+range*c)
+ eye.position.set(p.x+range*s,Math.max(y,height(p.z+range*c,p.x+range*s)+1.01)+(range?0:.018*sin(bob)),p.z+range*c)
  eye.rotation.set(pitch,yaw,0,'YXZ')
  travelerModel.root.visible=range>1
- travelerModel.update(t,dt,speed,heading,stairs(p.z))
- valleyScene.tick(t,eye,dt)
+ travelerModel.update(t,dt,speed,heading,stairs(p.z,p.x))
+ lightScene(dt);valleyScene.tick(t,eye,dt,night)
+ if(watching&&valleyScene.river.finished)$('bank').click()
+ if(watching){travelerModel.root.visible=false;valleyScene.river.watch(eye);valleyScene.sky.position.copy(eye.position)}
 }
 const drawScene=finish(renderer)
 let prev=performance.now(),slow=0
@@ -491,9 +534,9 @@ function frame(now){
  if(slow>25&&renderer.getPixelRatio()>.83){
   renderer.setPixelRatio(Math.max(.82,renderer.getPixelRatio()*.79));slow=0
  }
- if(!playing&&!book.open){
+ if(!playing&&!book.open&&!$('compose').open&&!$('print').open){
  const wasDone=race.done
- const speed=race.active?race.update(player,dt):started?walk(dt):0
+ const speed=race.active?race.update(player,dt):started&&!watching?walk(dt):0
  if(race.active){
   if(race.done){if(!wasDone){age=12;finale=18;pitch=.71;manual=true}}
   else{pitch+=(-.28-(stairs(player.z)?.23:0)-pitch)*Math.min(1,5*dt);manual=true}
@@ -501,7 +544,7 @@ function frame(now){
  camera(dt,now/1000,speed||0)
  streetLife(now/1000,dt)
  lamp.position.set(player.x,player.y+2.39,player.z-.9)
- animateBatches();fireworks(dt);drawScene(world,eye)
+ animateBatches();fireworks(dt);drawScene(world,eye);album.afterRender(watching?'灯籠流し':lastText)
  }
  requestAnimationFrame(frame)
 }
@@ -540,12 +583,20 @@ function surface(geo,src,m){
 }
 const lamp=new T.PointLight(0xff9248,3.85,5.9,1.6)
 world.add(lamp)
-const wish=texture(256,128,c=>{
- c.fillStyle='#d9a05b';c.fillRect(0,0,256,128)
- c.font='bold 31px serif';c.fillStyle='#361d15';c.fillText('また来年も',48,72)
-})
+const wish=texture(512,300,()=>{})
+function inscribe(message){
+ const c=wish.image.getContext('2d')
+ c.fillStyle='#eab06a';c.fillRect(0,0,512,300)
+ c.strokeStyle='#813722';c.lineWidth=6;c.strokeRect(12,12,488,276)
+ c.font='bold 54px serif';c.fillStyle='#361d15';c.textAlign='center'
+ const glyphs=Array.from(message)
+ c.fillText(glyphs.slice(0,6).join(''),256,glyphs.length>6?132:170,458)
+ if(glyphs.length>6)c.fillText(glyphs.slice(6).join(''),256,209,458)
+ wish.needsUpdate=true
+}
+inscribe('奉 納')
 const plaque=new T.Mesh(flat,new T.MeshBasicMaterial({map:wish}))
-plaque.position.set(6.25,1.38,-24.688);plaque.rotation.y=-pi/2;plaque.scale.set(.298,.18,1)
+plaque.position.set(6.25,1.38,-24.688);plaque.rotation.y=-pi/2;plaque.scale.set(.402,.236,1)
 plaque.visible=false
 try{plaque.visible=!!localStorage.yoiWish}catch{}
 world.add(plaque)
@@ -553,7 +604,7 @@ world.add(plaque)
 // Each linked Blender mesh is drawn once for all of its placements.
 async function loadTown(){
  $('progress').value=18
- const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=4',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=5',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
  const groups=new Map()
  scene.updateMatrixWorld(true)
  scene.traverse(node=>{

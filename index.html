@@ -95,6 +95,25 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 #book #closeBook,#book #raceBook{font-size:14px;padding:10px 13px}
 #loading p{color:#ffeac5}
 @media(max-height:485px){#intro{gap:3vh}#stick{width:92px;height:92px}#run{left:calc(6% + 15px);bottom:calc(6% + 99px)}#action{padding:12px 16px}}
+#clock,#take{right:14px;min-width:42px;height:42px;padding:6px;font-size:13px;border-radius:50%;background:#100c24ad}
+#clock{top:calc(123px + env(safe-area-inset-top))}
+#take{top:calc(172px + env(safe-area-inset-top));display:grid;place-items:center}
+#compose,#print{width:min(92vw,430px);padding:21px 16px;background:#faf0d6;color:#412225;border:1px solid #deb76c;box-shadow:0 16px 90px #10061c9c;border-radius:12px;text-align:center;max-height:90svh;touch-action:pan-y}
+#compose *,#print *{touch-action:pan-y}dialog::backdrop{background:#110b22bc}
+#compose h2{color:#6c2222}#previewText{background:linear-gradient(90deg,#fab965,#ffedb5,#fab965);border:4px double #9e4528;color:#61291e;margin:14px auto;width:fit-content;min-width:160px;font:bold 24px serif;letter-spacing:.12em;padding:17px 18px;overflow-wrap:anywhere}
+#message{font-size:16px;color:#3b2024;user-select:text;-webkit-user-select:text;padding:12px;width:100%;background:#fffaf0;border-radius:5px;border:1px solid #bb916b}
+#compose button,#print button,#saveShot{font-size:14px;padding:11px 14px;background:#4b3441;color:#fff9dd}
+#compose #sendWish,#saveShot{background:#a32b20;border-radius:24px;text-decoration:none;display:inline-block}
+#presets{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+#presets button{padding:8px 9px;background:#faead0;border:1px solid #a37756;color:#773023;font-size:13px}
+#compose p{font-size:12px}
+#watch{position:fixed;bottom:max(6%,env(safe-area-inset-bottom));width:100%;text-align:center}
+#print{width:fit-content;max-width:94vw}
+#shot{display:block;max-width:83vw;max-height:65svh;margin:auto;-webkit-touch-callout:default;user-select:auto}
+#print p{letter-spacing:.18em;font:16px serif}
+@media(max-height:520px){#clock{top:73px;right:63px}#take{top:73px;right:112px}#scenic{top:73px}}
+#action[data-call]:not([data-call=""])::before{content:attr(data-call);position:absolute;right:0;bottom:calc(100% + 9px);white-space:nowrap;color:#fff2d1;font:13px serif;letter-spacing:.04em;background:#211323df;padding:8px 11px;border-radius:10px 10px 1px 10px;pointer-events:none}
+@media(max-width:350px),(max-height:395px){#action::before{display:none}}
 </style>
 <canvas id="view"></canvas>
 <div id="intro">
@@ -104,9 +123,21 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 <div id="hud" hidden>
  <button id="place"><span id="where">月見台</span><br><span id="count">祭り帳　0 / 4</span></button>
  <div id="tools"><button id="north" aria-label="神社を向く">北 ↑</button><button id="lens">主観</button><button id="sound">音　入</button></div>
- <button id="scenic" aria-label="画面表示を切り替える"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/><circle cx="12" cy="12" r="4"/></svg></button><div id="stick"><div id="knob"></div></div><button id="run">走る</button>
+ <button id="scenic" aria-label="画面表示を切り替える"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/><circle cx="12" cy="12" r="4"/></svg></button><button id="clock" title="空の時間を切り替える" aria-label="時間帯を切り替える">夜へ</button>
+ <button id="take" aria-label="写真を撮る"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ <div id="stick"><div id="knob"></div></div><button id="run">走る</button>
  <button id="action" hidden></button><div id="hint"></div>
 </div>
+<dialog id="compose">
+ <h2 id="wishHeading">灯籠に願いを</h2>
+ <div id="previewText">また来年も</div>
+ <input id="message" placeholder="願いごとを入力（12文字まで）" maxlength="12" autocomplete="off" aria-label="願いごと" />
+ <div id="presets"><button data-preset>家内安全</button><button data-preset>心願成就</button><button data-preset>また来年も</button></div>
+ <p>文面はこの画面でのみ使用し、送信・自動保存しません。</p>
+ <button id="cancelWish">戻る</button> <button id="sendWish">川へ流す</button>
+</dialog>
+<div id="watch" hidden><button id="riverShot">写真を撮る</button> <button id="bank">岸に戻る</button></div>
+<dialog id="print"><img id="shot" alt="撮影した祭りの風景"><p id="shotTitle"></p><button id="dismissShot">戻る</button> <a id="saveShot" download>写真を保存</a></dialog>
 <div id="race" hidden>
  <button id="stop">やめる</button><span id="raceStats"></span>
  <span id="guide" hidden></span><div id="feedback"></div>
@@ -116,4 +147,4 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 <div id="loading"><svg viewBox="0 0 92 116" width="83" height="105" fill="none" stroke="#ffbb78" stroke-width="2"><path d="M46 0v21M29 21h34M29 97h34M46 97v19"/><rect x="16" y="23" width="60" height="72" rx="27" fill="#b53c2c"/><path d="M20 40h52M16 50h60M16 60h60M16 70h60M20 80h52"/><circle cx="46" cy="59" r="20" fill="#ffd794"/><text x="46" y="68" text-anchor="middle" font-size="25" stroke="none" fill="#9c2f24">祭</text></svg><p>灯りをともしています</p><progress id="progress" max="100" value="6"></progress></div>
 <dialog id="book"><h2>祭り帳</h2><p>月見台 → 朱の橋 → 夜店通り → 神社<br>神社に向かって左が西、右が東です。</p><div id="list"></div><p>上の4店で祭り印を集めると、境内で大花火が上がります。下の4店では食べ歩きを楽しめます。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
 <div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">参道に戻る</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=4";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=5";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
