@@ -1,0 +1,20 @@
+{
+  "name": "uriboo_festival",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "esbuild festival.js --bundle --minify --outfile=app.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/junia2009/uriboo_festival.git"
+  },
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/junia2009/uriboo_festival/issues"
+  },
+  "homepage": "https://github.com/junia2009/uriboo_festival#readme",
+  "dependencies": {
+    "esbuild": "^0.25.12",
+    "three": "^0.170.0"
+  }
+}
