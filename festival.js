@@ -1,3 +1,4 @@
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import {openStall,playing,stamps,tone,sound} from './stalls'
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos}=Math
@@ -47,23 +48,7 @@ const bloom=new T.SpriteMaterial({map:texture(128,128,c=>{
  g.addColorStop(0,'#ffb45bbb');g.addColorStop(.28,'#ff632d44');g.addColorStop(1,'#ef551100');c.fillStyle=g;c.fillRect(0,0,128,128)
 }),blending:T.AdditiveBlending,depthWrite:false,transparent:true})
 function glow(x,y,z,r){let s=new T.Sprite(bloom);s.position.set(x,y,z);s.scale.setScalar(r);world.add(s)}
-const paper=new T.MeshBasicMaterial({map:texture(64,256,(c,w,h)=>{
- gradient(c,h,[[0,'#8f341c'],[.2,'#ff9960'],[.48,'#fffac8'],[.8,'#ffa34e'],[1,'#b23418']])
- for(let y=0;y<h;y+=10){c.fillStyle='#80210058';c.fillRect(0,y,w,2)}
-})})
-function lantern(x,y,z,r=.2,red=false){
- ball(red?0xff6540:0xffefbc,x,y,z,r,r*1.36,r,paper)
- for(let a of [-1,1])pole(0x291621,x,y+a*r*1.28,z,r*.61,r*.26)
- glow(x,y,z,r*8)
-}
-for(let z=-20;z<=22;z+=7){
- for(let i=-6;i<=6;i++){
- let y=4.02+i*i*.029,x=i*.85
- box(0x211623,x,y,z,.89,.026,.026,0,0,i*.068)
- pole(0x251720,x,y-.12,z,.009,.24)
- lantern(x,y-.43,z,.205,i%2===0)
- }
-}
+for(let z=-20;z<=22;z+=7)for(let i=-6;i<=6;i++)glow(i*.85,3.59+i*i*.029,z,1.68)
 const stone=texture(1024,1024,(c,w,h)=>{
  c.fillStyle='#242030';c.fillRect(0,0,w,h)
  for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
@@ -74,7 +59,7 @@ const stone=texture(1024,1024,(c,w,h)=>{
  for(let i=0;i<data.data.length;i+=4){let v=rand()*24-12;for(let j=0;j<3;j++)data.data[i+j]+=v}c.putImageData(data,0,0)
 })
 stone.wrapS=stone.wrapT=T.RepeatWrapping;stone.repeat.set(3,15)
-shape(flat,new T.MeshBasicMaterial({map:stone}),0xffffff,0,0,-5,15,75,1,-pi/2)
+shape(flat,new T.MeshBasicMaterial({map:stone}),0xffffff,0,.003,-5,15,75,1,-pi/2)
 const pool=new T.MeshBasicMaterial({map:texture(512,512,(c,w,h)=>{
  let g=c.createRadialGradient(256,256,0,256,256,256)
  g.addColorStop(0,'#ff9b47bc');g.addColorStop(.48,'#ff803a56');g.addColorStop(1,'#ff742000');c.fillStyle=g;c.fillRect(0,0,w,h)
@@ -82,32 +67,9 @@ const pool=new T.MeshBasicMaterial({map:texture(512,512,(c,w,h)=>{
  for(let i=0;i<8000;i++){c.fillStyle='rgba(0,0,0,'+rand()*.55+')';c.fillRect(rand()*w,rand()*h,rand()*35,2)}
 }),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 function light(x,z,w,h){shape(flat,pool,0xffffff,x,.012,z,w,h,1,-pi/2)}
-const timber=0x41232a,roof=0x242133
-function house(s,z){
- box(0x452a2c,s*8,3,z,4,6,5.94)
- for(let y of [1.45,4.35]){
- box(rand()<.35?0x985538:0xffb865,s*5.98,y,z,.05,1.85,5.42,0,0,0,lit)
- for(let j=-15;j<=15;j++)box(timber,s*5.9,y,z+j*.18,.1,2,.041)
- for(let j=-3;j<=3;j++)box(timber,s*5.85,y+j*.32,z,.15,.048,5.8)
- for(let j of [-2.8,0,2.8])box(timber,s*5.8,y,z+j,.28,3,.17)
- box(roof,s*6,y+1.33,z,2.5,.16,6,0,0,s*.23)
- for(let j=-16;j<=16;j++)box(0x393044,s*6,y+1.44,z+j*.181,2.55,.065,.085,0,0,s*.23)
- }
-}
-function banner(name,bg){
- return texture(1024,180,(c,w,h)=>{
- c.fillStyle=bg;c.fillRect(0,0,w,h)
- c.fillStyle='#ffe4a0';c.fillRect(0,6,w,3);c.fillRect(0,h-10,w,3)
- c.textAlign='center';c.textBaseline='middle';c.font='bold 126px "Yu Mincho","Noto Serif CJK JP",serif'
- c.shadowColor='#380f13';c.shadowOffsetY=5
- Array.from(name).forEach((a,i)=>c.fillText(a,512+(i-(name.length-1)/2)*145,86))
- c.font='68px serif';c.fillText('❖',70,90);c.fillText('❖',954,90)
- for(let i=0;i<w;i+=5){c.fillStyle='rgba(40,12,16,'+(.06+.055*sin(i*.051))+')';c.fillRect(i,0,5,h)}
- })
-}
+const timber=0x41232a
 const stalls=[],people=[]
 const names=['金魚すくい','かき氷','太鼓遊び','りんご飴','たこ焼き','綿あめ','焼きもろこし','ラムネ']
-const shades=['#ad2925','#11618a','#5b2b57','#c33731','#8a301b','#b54c70','#ae5920','#176967']
 const cloth=new T.CylinderGeometry(.205,.24,.93,12)
 const shadow=new T.MeshBasicMaterial({map:texture(64,64,c=>{
  const g=c.createRadialGradient(32,32,1,32,32,32)
@@ -139,25 +101,13 @@ function person(x,z,angle,walk=false){
  parent=world
 }
 function stall(s,z,id){
- let x=s*4.08,front=s*2.79
  stalls.push({s,z,id})
- const color=new T.Color(shades[id])
- box(color,x,2.91,z,2.98,.085,4.53,0,0,s*.21)
- box(0xffcc84,x,2.83,z,2.94,.045,4.43,0,0,s*.21,lit)
- box(0xffce81,x,2.53,z,.16,.08,3.1,0,0,0,lit)
- box(0xa5512c,s*5.34,1.5,z,.08,3,4.31)
  for(let a of [-1,1]){
- for(let b of [front,s*5.26])pole(0x96633e,b,b===front?1.32:1.59,z+a*2.09,.041,b===front?2.64:3.18)
- box(timber,x,2.7,z+a*2.09,2.68,.08,.07,0,0,s*.21)
- lantern(s*2.54,1.87,z+a*1.99,.214,id%2===0)
+ glow(s*2.54,1.87,z+a*1.99,1.8)
  glow(s*3.72,1.95,z+a*1.27,2.7)
  light(s*2.48,z+a*1.9,3.5,4)
  }
- panel(banner(names[id],shades[id]),s*2.58,2.46,z,4.55,.77,-s*pi/2)
  shape(flat,shadow,0xffffff,s*2.95,.02,z,1.9,6,1,-pi/2)
- box(color,s*3.3,.45,z,1.03,.9,4.1)
- box(0xd88c44,s*3.29,.93,z,1.26,.086,4.25)
- box(0xffc471,s*2.65,.935,z,.03,.05,4.2,0,0,0,lit)
  light(s*2.9,z,6.5,6)
  person(s*4.32,z,-s*pi/2)
  for(let i=-7;i<=7;i++){
@@ -182,35 +132,17 @@ function stall(s,z,id){
  }
 }
 for(let s of [-1,1]){
- for(let j=-4;j<=4;j++)house(s,j*6)
+
  ;(s<0?[0,4,2,5,7,3]:[3,1,6,0,4,2]).forEach((id,i)=>stall(s,12-i*6,id))
  for(let j=0;j<6;j++)person(s*(1.05+(j%2)*.57),11-j*5.6,j%2?0:pi,true)
  for(let j=0;j<4;j++)person(s*2.12,6-j*6+rand(),s*pi/2)
 }
-function torii(z){
- for(let s of [-1,1]){
- pole(0xba3118,s*2.42,2.98,z,.267,6,0,s*.034)
- pole(0x221a24,s*2.5,.42,z,.31,.84)
- box(0x726566,s*2.52,.12,z,.88,.24,.88)
- }
- box(0xc3391a,0,4.67,z,6.85,.28,.28)
- box(0xb13418,0,5.64,z,7.6,.37,.52)
- for(let i=-9;i<=9;i++)box(0x201925,i*.42,5.92+i*i*.004,z,.44,.21,.72,0,0,i*.019)
- box(0x49222a,0,5.18,z,.79,1.13,.39)
- panel(texture(128,192,c=>{c.fillStyle='#ffe3a3';c.font='bold 72px serif';c.fillText('奉',28,80);c.fillText('納',28,164)}),0,5.18,z+.2,.76,1.1)
+for(let z of [-22,20]){
+ let side=z<0?1:-1
+ panel(texture(128,192,c=>{c.fillStyle='#ffe3a3';c.font='bold 72px serif';c.fillText('奉',28,80);c.fillText('納',28,164)}),0,5.02,z+side*.24,.71,1,side>0?0:pi)
 }
-torii(-22);torii(20)
-for(let i=0;i<6;i++)box(0x746471,0,.095+i*.17,-28-i*.4,10,.19,.405)
-box(timber,0,2.63,-32,9,3.4,4)
-for(let i=-4;i<=4;i++){
- box(0xb13419,i,2.7,-29.87,.18,3.5,.2)
- lantern(i,3.65,-29.43,.245,true)
-}
-for(let i=-13;i<=13;i++)box(roof,i*.44,4.5+i*i*.006,-32,.46,.34,6.9,.23,0,i*.026)
+for(let i=-4;i<=4;i++)glow(i,3.65,-29.43,2)
 for(let s of [-1,1])for(let z of [-26,-23,18]){
- box(0x635968,s*3.55,.82,z,.44,1.64,.44)
- box(0xffca75,s*3.55,1.82,z,.61,.63,.61,0,0,0,lit)
- box(roof,s*3.55,2.22,z,.97,.18,.97)
  glow(s*3.55,1.82,z,3);light(s*3.55,z,5,5)
 }
 for(let i=0;i<58;i++){
@@ -319,4 +251,34 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame)
+// Each linked Blender mesh is drawn once for all of its placements.
+async function loadTown(){
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb')
+ const groups=new Map()
+ scene.updateMatrixWorld(true)
+ scene.traverse(node=>{
+  if(!node.isMesh)return
+  const geo=node.geometry,src=node.material
+  if(!groups.has(geo)){
+   const light=src.emissiveIntensity
+   const m=new T.MeshLambertMaterial({color:src.color,map:src.map,side:src.side,
+    emissive:src.emissive,emissiveMap:src.emissiveMap,emissiveIntensity:light})
+   if(m.map)m.map.anisotropy=4
+   groups.set(geo,{m,matrices:[]})
+  }
+  groups.get(geo).matrices.push(node.matrixWorld)
+ })
+ for(const [geo,{m,matrices}] of groups){
+  const mesh=new T.InstancedMesh(geo,m,matrices.length)
+  matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
+  world.add(mesh)
+ }
+ $('start').textContent='参道を歩く　〉';$('start').disabled=false
+ requestAnimationFrame(frame)
+}
+loadTown().catch(error=>{
+ console.error(error)
+ $('start').textContent='読み込みに失敗しました。再試行'
+ $('start').onclick=()=>location.reload()
+ $('start').disabled=false
+})

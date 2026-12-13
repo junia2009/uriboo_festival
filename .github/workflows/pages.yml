@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      - run: mkdir public && cp index.html app.js THREE-LICENSE.txt public/
+      - run: mkdir public && cp index.html app.js sando.glb THREE-LICENSE.txt public/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
