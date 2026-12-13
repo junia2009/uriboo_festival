@@ -40,10 +40,80 @@ article{width:min(96vw,850px);display:grid;grid-template-columns:auto 1fr;align-
 #overlay:not([hidden]) article{animation:arrive .24s ease-out}
 @keyframes arrive{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){#overlay:not([hidden]) article{animation:none}}
+#intro{background:linear-gradient(90deg,#0d0b23af,transparent 56%),linear-gradient(0deg,#0a071aaf,transparent 38%);justify-content:center;align-items:flex-start;padding:0 0 0 7vw;gap:6vh}
+.heading{text-align:center;position:relative}
+h1{margin:.07em 0 .11em;font-size:clamp(64px,8vw,144px);font-weight:700;letter-spacing:.08em;text-indent:.08em;text-shadow:0 5px 25px #1308178c}
+.roman{font:11px Georgia,serif;color:#ffda9f;letter-spacing:.27em}
+#intro small{font-size:clamp(11px,1.1vw,18px);letter-spacing:.21em}
+#start{align-self:flex-start;border-radius:4px;font-size:17px;background:#a2211eed;border:1px solid #ffbd72;padding:15px 34px;box-shadow:inset 0 0 0 4px #9e231d,inset 0 0 0 5px #fca45777,0 5px 20px #280e2b66}
+#start:disabled{background:#231931;border-color:#ffda8c;box-shadow:none;animation:breathe 1.5s infinite alternate}
+@keyframes breathe{to{opacity:.5}}
+#hud{background:linear-gradient(#07082266,transparent 13%,transparent 77%,#07051c77)}
+#tools{top:max(18px,env(safe-area-inset-top));right:14px;display:flex;gap:6px}
+#tools button,#place,#run{padding:10px 14px;font-size:14px;background:#110e26a6;border:1px solid #ffe7b05c}
+#tools #sound{position:static}
+#where{font-size:16px;font-weight:bold}#count{font-size:11px;color:#ffd789}
+#run{bottom:calc(6% + 121px);left:calc(6% + 26px)}
+#run.fast{background:#b13b2c}#action{bottom:8%;border-radius:6px}
+#hint{bottom:32%;padding:0 16px;font-size:14px;line-height:1.8;filter:drop-shadow(0 1px 3px black)}
+#stick{border:1px solid #ffe7ba96;background:#150a2359;box-shadow:inset 0 0 0 8px #fff1c613}
+#knob{background:#ffedcdcf}
+@media(max-aspect-ratio:1/1){
+ #intro{justify-content:space-between;align-items:center;padding:max(8svh,env(safe-area-inset-top)) 0 9svh;background:linear-gradient(#080824a1,transparent 43%,transparent 68%,#09051bcc)}
+ #start{align-self:center}h1{font-size:clamp(62px,17vw,94px)}
+ #tools button,#tools #sound{padding:11px 10px;font-size:12px}#place{padding:6px 10px}
+}
+@media(max-height:500px){#hint{bottom:6%;padding:0 27vw}#run{bottom:calc(6% + 116px)}}
+#race,#result{position:fixed;inset:0;text-align:center;text-shadow:0 2px 7px #12081c}
+#race>*,#result>*{pointer-events:auto}
+#raceStats,#stop{position:absolute;top:max(20px,env(safe-area-inset-top));font-size:14px;padding:11px 14px}
+#raceStats{left:14px;max-width:66%;border-radius:6px;background:#0e081fa8}
+#stop{right:16px}
+#feedback{position:absolute;top:26%;width:100%;font-size:28px;letter-spacing:.08em}
+#left,#right{position:absolute;bottom:9%;font:50px/1 Georgia;padding:9px 35px 18px;background:#23132a8a}
+#left{left:6%}#right{right:6%}
+#result{padding:0 6px 8vh;background:linear-gradient(transparent 27%,#0b081de8 82%);display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:10px}
+#result h2,#result p{width:100%;margin:0}
+#result h2{font-size:34px}#result p{font-size:17px}#result #record{color:#ffd482;font-size:14px}
+#again{background:#a52b22}
+#entry{display:flex;gap:14px;align-items:center}
+#challenge{background:#130d22ad;border-radius:4px;font-size:15px}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 60%,#42213a,#100f25 63%);transition:opacity .55s;pointer-events:none}
+.ready #loading{opacity:0}
+#loading svg{margin:auto;filter:drop-shadow(0 0 17px #ff773e99);animation:breathe 1.24s ease-in-out infinite alternate}
+#loading p{font:15px serif;letter-spacing:.23em;margin:20px}
+#loading progress{appearance:none;width:184px;height:2px;margin:auto}
+progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-value{background:#ffc783}
+@media(max-width:550px){#entry{gap:9px;flex-direction:column}#entry button{font-size:15px;padding:13px 26px}#challenge{background:#191127b8}}
+#guide{position:absolute;top:35%;transform:translateX(-50%);font-size:14px;letter-spacing:.08em;border:1px solid #ffe291b0;color:#ffe492;background:#190b22a8;padding:5px 10px;border-radius:20px;transition:left .15s}
+#scenic{position:absolute;top:calc(74px + env(safe-area-inset-top));right:14px;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;padding:0}
+#hud.clear{background:none}
+#hud.clear>*{display:none!important}
+#hud.clear #scenic{display:grid!important;opacity:.08}
+#hud.clear #scenic:hover{opacity:1}
+#loading[hidden]{display:none}
+#book #closeBook,#book #raceBook{font-size:14px;padding:10px 13px}
+#loading p{color:#ffeac5}
+@media(max-height:485px){#intro{gap:3vh}#stick{width:92px;height:92px}#run{left:calc(6% + 15px);bottom:calc(6% + 99px)}#action{padding:12px 16px}}
 </style>
 <canvas id="view"></canvas>
-<div id="intro"><small>うりぼう神社　夏季例大祭</small><h1>宵祭り</h1><button disabled id="start">参道を読み込み中…</button></div>
-<div id="hud" hidden><button id="place">表参道　›<br>祭り帳　0 / 4</button><button id="sound">音　入</button><div id="stick"><div id="knob"></div></div><button id="action" hidden></button><div id="hint">左下で歩く　・　画面をなぞって見回す</div></div>
-<dialog id="book"><h2>祭り帳</h2><p>神社を向いて左が西、右が東です。</p><div id="list"></div><p>上の4店で祭り印を集めると、境内で大花火が上がります。下の4店では食べ歩きを楽しめます。</p><button id="closeBook">散策に戻る</button></dialog>
+<div id="intro">
+ <div class="heading"><small>うりぼう神社　夏季例大祭</small><h1>宵祭り</h1><div class="roman">Y O I M A T S U R I</div></div>
+ <div id="entry"><button disabled id="start">灯りをともしています</button><button id="challenge" disabled>灯送りに挑戦</button></div>
+</div>
+<div id="hud" hidden>
+ <button id="place"><span id="where">月見台</span><br><span id="count">祭り帳　0 / 4</span></button>
+ <div id="tools"><button id="north" aria-label="神社を向く">北 ↑</button><button id="lens">主観</button><button id="sound">音　入</button></div>
+ <button id="scenic" aria-label="画面表示を切り替える"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/><circle cx="12" cy="12" r="4"/></svg></button><div id="stick"><div id="knob"></div></div><button id="run">走る</button>
+ <button id="action" hidden></button><div id="hint"></div>
+</div>
+<div id="race" hidden>
+ <button id="stop">やめる</button><span id="raceStats"></span>
+ <span id="guide" hidden></span><div id="feedback"></div>
+ <button id="left" aria-label="左へ">‹</button><button id="right" aria-label="右へ">›</button>
+</div>
+<div id="result" hidden><h2 id="headline"></h2><p id="rating"></p><p id="record"></p><button id="again">再挑戦</button> <button id="free">境内を歩く</button></div>
+<div id="loading"><svg viewBox="0 0 92 116" width="83" height="105" fill="none" stroke="#ffbb78" stroke-width="2"><path d="M46 0v21M29 21h34M29 97h34M46 97v19"/><rect x="16" y="23" width="60" height="72" rx="27" fill="#b53c2c"/><path d="M20 40h52M16 50h60M16 60h60M16 70h60M20 80h52"/><circle cx="46" cy="59" r="20" fill="#ffd794"/><text x="46" y="68" text-anchor="middle" font-size="25" stroke="none" fill="#9c2f24">祭</text></svg><p>灯りをともしています</p><progress id="progress" max="100" value="6"></progress></div>
+<dialog id="book"><h2>祭り帳</h2><p>月見台 → 朱の橋 → 夜店通り → 神社<br>神社に向かって左が西、右が東です。</p><div id="list"></div><p>上の4店で祭り印を集めると、境内で大花火が上がります。下の4店では食べ歩きを楽しめます。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
 <div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">参道に戻る</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=3";document.body.appendChild(script)}else{document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=4";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>

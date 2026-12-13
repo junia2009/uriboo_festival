@@ -1,19 +1,24 @@
+import {lanternRun} from './lanternRun'
+import {finish} from './finish'
+import {valley} from './valley'
+import {traveler} from './traveler'
+import {stairs,height,slide,valid} from './route'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import {openStall,playing,stamps,tone,sound,snacks,ambience} from './stalls'
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos}=Math
 let seed=72
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
-const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:false}),world=new T.Scene(),eye=new T.PerspectiveCamera(66,1,.04,140)
+const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:false}),world=new T.Scene(),eye=new T.PerspectiveCamera(66,1,.047,235)
 function resize(){
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(1850000/(innerWidth*innerHeight))))
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(1790000/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight,false)
- eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<.85?79:64;eye.updateProjectionMatrix()
+ eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<.85?72:57;eye.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize)
-world.fog=new T.FogExp2(0x493f5c,.019)
-world.add(new T.HemisphereLight(0xffe8d6,0x9e7594,1.05))
-const sun=new T.DirectionalLight(0xffd697,1.28);sun.position.set(3,5,2);world.add(sun)
+world.fog=new T.FogExp2(0x86648c,.0108)
+world.add(new T.HemisphereLight(0xffe6f1,0x9686e4,1.42))
+const sun=new T.DirectionalLight(0xffc08b,1.94);sun.position.set(-3,4,-4);world.add(sun)
 function texture(w,h,paint){
  const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;return t
@@ -22,12 +27,6 @@ function gradient(c,h,colors){
  const g=c.createLinearGradient(0,0,0,h);for(let [a,b] of colors)g.addColorStop(a,b)
  c.fillStyle=g;c.fillRect(0,0,c.canvas.width,h)
 }
-const sky=new T.Mesh(new T.SphereGeometry(95,48,32),new T.MeshBasicMaterial({side:T.BackSide,fog:false,map:texture(2048,1024,(c,w,h)=>{
- gradient(c,h,[[0,'#050923'],[.31,'#152655'],[.426,'#645d98'],[.475,'#ef9480'],[.51,'#ffd391'],[1,'#422045']])
- for(let i=0;i<1800;i++){c.fillStyle='rgba(255,245,217,'+rand()+')';c.fillRect(rand()*w,rand()*436,1.2,1.2)}
- for(let i=0;i<135;i++){let x=rand()*w,y=370+rand()*120
- for(let j=0;j<15;j++){c.fillStyle='#29245318';c.beginPath();c.ellipse(x+rand()*85,y+rand()*5,rand()*44,rand()*3,0,0,7);c.fill()}}
-})}));world.add(sky)
 const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,10,7),rod=new T.CylinderGeometry(1,1,1,12),flat=new T.PlaneGeometry()
 const matte=new T.MeshLambertMaterial(),lit=new T.MeshBasicMaterial(),batches=new Map(),tmp=new T.Object3D()
 let parent=world
@@ -155,17 +154,23 @@ function streetLife(t,dt){
    p.position.z+=speed*dt*dir
    if(p.position.z>18)p.position.z=-21
    if(p.position.z< -21)p.position.z=18
-   let dz=p.position.z-eye.position.z
-   let side=Math.sign(start),avoid=Math.abs(dz)<1.55&&Math.abs(start-eye.position.x)<.56
-   let goal=avoid?(eye.position.x*side>1.32?.67:1.91)*side:start
+   let dz=p.position.z-player.z
+   let side=Math.sign(start),avoid=Math.abs(dz)<1.55&&Math.abs(start-player.x)<.56
+   let goal=avoid?(player.x*side>1.32?.67:1.91)*side:start
    p.position.x+=(goal-p.position.x)*Math.min(1,dt*4)
    body.position.y=.022*Math.abs(stride)
    body.rotation.y=.09*stride
    for(let i=0;i<2;i++)legs[i].rotation.x=(i?1:-1)*stride*.36
   }
-  p.visible=!walk||Math.hypot(p.position.x-eye.position.x,p.position.z-eye.position.z)>.38
-  const facing=vendor&&Math.abs(p.position.z-eye.position.z)<2.45
-  head.rotation.y=facing?Math.atan((eye.position.z-p.position.z)/p.position.x):.25*sin(t*.76+seed)
+  p.visible=!walk||Math.hypot(p.position.x-player.x,p.position.z-player.z)>.58
+  if(race.active&&!vendor)p.visible=false
+  if(!vendor){
+   const dx=player.x-eye.position.x,dz=player.z-eye.position.z
+   const u=T.MathUtils.clamp(((p.position.x-eye.position.x)*dx+(p.position.z-eye.position.z)*dz)/(dx*dx+dz*dz+.0001),0,1)
+   if(Math.hypot(p.position.x-eye.position.x-dx*u,p.position.z-eye.position.z-dz*u)<.59)p.visible=false
+  }
+  const facing=vendor&&Math.abs(p.position.z-player.z)<2.45
+  head.rotation.y=facing?Math.atan((player.z-p.position.z)/p.position.x):.25*sin(t*.76+seed)
   head.rotation.x=vendor&&!facing?.28+.08*sin(3*t+seed):.055*sin(t*2+seed)
   head.position.y=1.544+body.position.y
   arms[0].rotation.x=vendor?-.94+.31*sin(t*3+seed):walk?stride*.29:-.41
@@ -221,11 +226,7 @@ for(let i=-4;i<=4;i++)glow(i,3.65,-29.43,2)
 for(let s of [-1,1])for(let z of [-26,-23,18]){
  glow(s*3.55,1.82,z,3);light(s*3.55,z,5,5)
 }
-for(let i=0;i<58;i++){
- let a=i*2.4,r=34+rand()*12,x=r*sin(a),z=r*cos(a),h=5+rand()*9
- pole(timber,x,h/2,z,.3,h)
- for(let j=0;j<3;j++)ball(0x152235,x+rand()*4,h+rand()*3,z,2+rand()*3,3,3)
-}
+const valleyScene=valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit,glow,flat})
 // Flatten articulated parts into one GPU batch per material and shape.
 const poses=new Map()
 for(let {g,m,parent,list} of batches.values()){
@@ -260,7 +261,7 @@ const shells=Array.from({length:6},()=>{
  const geo=new T.BufferGeometry(),pos=new Float32Array(180*6*3),rgb=new Float32Array(pos.length)
  geo.setAttribute('position',new T.BufferAttribute(pos,3))
  geo.setAttribute('color',new T.BufferAttribute(rgb,3))
- const mesh=new T.Points(geo,new T.PointsMaterial({size:.168,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
+ const mesh=new T.Points(geo,new T.PointsMaterial({size:.285,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
  mesh.frustumCulled=false;mesh.visible=false;world.add(mesh)
  return {mesh,geo,pos,rgb,t:6}
 })
@@ -270,8 +271,8 @@ function fireworks(dt){
  if(age>(finale?(finale<4?.43:.86):6.5)){
   age=0
   const s=shells[shellNo++%shells.length]
-  s.mesh.position.set(finale?sin(shellNo*2.4)*9:rand()*14-7,16+rand()*7,-45)
-  s.t=0;s.radius=finale?6+rand()*5:7;s.shape=shellNo%3
+  s.mesh.position.set(finale?sin(shellNo*2.4)*15:rand()*24-12,21+rand()*9,-45)
+  s.t=started?0:.81;s.radius=finale?6+rand()*5:7;s.shape=shellNo%3
   const color=new T.Color([0xffc455,0xff659c,0x65faff,0xab84ff,0xff8038][shellNo%5])
   for(let i=0;i<180;i++){
    const hue=i%6===0?new T.Color(0xffebbd):color
@@ -297,16 +298,36 @@ function fireworks(dt){
   s.geo.attributes.position.needsUpdate=true
  }
 }
-let started=false,yaw=0,pitch=.08,bob=0,mx=0,my=0,look=null,stick=null,near=null
-eye.position.set(0,1.56,17.8);eye.rotation.order='YXZ'
+const travelerModel=traveler(world,texture,shadow)
+const player=travelerModel.root.position
+player.set(0,12,50.61)
+let started=false,yaw=0,pitch=-.207,bob=0,mx=0,my=0,look=null,stick=null,near=null
+let heading=0,vx=0,vz=0,first=false,manual=false,run=false,forget=0,fromAbove=false
+eye.rotation.order='YXZ'
 const keys=new Set(),pad=$('stick'),view=$('view')
+function notice(str,ms=3600){
+ clearTimeout(forget);$('hint').textContent=str;$('hint').hidden=false;forget=setTimeout(()=>$('hint').hidden=true,ms)
+}
+function scenic(){
+ if(!started||race.active||playing||book.open)return
+ const hidden=$('hud').classList.toggle('clear')
+ $('scenic').setAttribute('aria-pressed',String(hidden))
+ release();keys.clear()
+}
+$('scenic').onclick=scenic
+function toggle(){
+ first=!first;$('lens').textContent=first?'追従':'主観'
+ pitch=first?0:-.154;manual=false
+}
+$('lens').onclick=toggle
+$('run').onclick=()=>{run=!run;$('run').textContent=run?'歩く':'走る';$('run').classList.toggle('fast',run)}
 function move(e){
  if(e.pointerId===stick){
- let b=pad.getBoundingClientRect(),x=e.clientX-b.left-56,y=e.clientY-b.top-56,k=Math.max(35,Math.hypot(x,y))
- mx=x/k;my=y/k;$('knob').style.transform='translate('+mx*35+'px,'+my*35+'px)'
+  let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,k=Math.max(34,Math.hypot(x,y))
+  mx=x/k;my=y/k;$('knob').style.transform='translate('+mx*34+'px,'+my*34+'px)'
  }else if(look&&look.id===e.pointerId){
- yaw-=(e.clientX-look.x)*.005;pitch=T.MathUtils.clamp(pitch-(e.clientY-look.y)*.004,-1.15,1.32)
- look.x=e.clientX;look.y=e.clientY
+  yaw-=(e.clientX-look.x)*.0054;pitch=T.MathUtils.clamp(pitch-(e.clientY-look.y)*.0045,-1.13,1.22)
+  manual=true;look.x=e.clientX;look.y=e.clientY
  }
 }
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick=e.pointerId;move(e)}
@@ -318,34 +339,56 @@ function release(e){
 }
 for(let ev of ['pointerup','pointercancel'])addEventListener(ev,release)
 addEventListener('blur',()=>{keys.clear();release()})
-addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyE'&&!book.open&&!playing&&near)$('action').click();if(e.code==='Escape'&&playing)$('back').click()})
+addEventListener('keydown',e=>{
+ if(!started||book.open||race.active)return
+ if(playing){if(e.code==='Escape')$('back').click();return}
+ keys.add(e.code)
+ if(e.repeat)return
+ if(e.code==='KeyE'&&near)$('action').click()
+ if(e.code==='KeyV')toggle()
+ if(e.code==='KeyH')scenic()
+ if(e.code==='KeyM')$('place').click()
+ if(e.code==='KeyR')resetAngle()
+})
+function resetAngle(){yaw=0;manual=false;pitch=-.12}
+$('north').onclick=resetAngle
 addEventListener('keyup',e=>keys.delete(e.code))
 $('start').onclick=()=>{
  started=true;$('intro').hidden=true;$('hud').hidden=false;sound()
- $('hint').textContent=matchMedia('(pointer:fine)').matches?'WASD で歩く　・　ドラッグで視点移動　・　E で屋台へ':'左下で歩く　・　画面をなぞって見回す'
- setTimeout(()=>$('hint').hidden=true,6500)
+ notice(matchMedia('(pointer:fine)').matches?'WASD 移動　Shift 走る　ドラッグ 視点　E 調べる　M 地図':'左下で歩く　右側をなぞって見回す',5500)
 }
+let sent=false
+try{sent=localStorage.yoiRiver==='1'}catch{}
 $('action').onclick=()=>{
  if(!near)return
- release();keys.clear();$('hint').hidden=true
+ release();keys.clear();vx=vz=0;$('hint').hidden=true
+ if(near.id===11){
+  sent=true;try{localStorage.yoiRiver='1'}catch{}
+  valleyScene.launch();yaw=.22;pitch=-.56;manual=true
+  notice('川の先へ、小さな灯りが流れていく。');tone(880,1.8,.06,650);return
+ }
  if(near.id===9||near.id===10){
   const ema=near.id===9
-  yaw=ema?-pi/2:pi/2;pitch=ema?-.12:-.39
+  yaw=ema?-pi/2:pi/2;pitch=ema?-.12:-.39;manual=true
+  if(!first){first=true;$('lens').textContent='追従'}
   if(ema)plaque.visible=true
   if(ema)try{localStorage.yoiWish='1'}catch{}
-  $('hint').textContent=ema?'絵馬に「また来年も」と書き添えた。':'ひんやりした水が、指先を伝った。'
-  $('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,3100)
+  notice(ema?'絵馬に「また来年も」と書き添えた。':'ひんやりした水が、指先を伝った。')
   tone(ema?1180:380,.65,.085,ema?790:1150);return
  }
- if(near.id===8){yaw=0;pitch=.66;age=10;if(stamps.size===4)finale=15;tone(980,1.5,.07);return}
+ if(near.id===8){
+  yaw=0;pitch=player.z>30?.118:.66;manual=true;age=10
+  if(stamps.size===4)finale=18
+  tone(980,1.5,.07);return
+ }
  openStall(near.id,names[near.id],()=>{keys.clear();if(stamps.size===4)age=5})
 }
 let lastText=''
 const book=$('book')
 $('place').onclick=()=>{
- release();keys.clear()
+ release();keys.clear();vx=vz=0
  $('list').replaceChildren()
- const p=eye.position
+ const p=player
  const row=(title,done,dist)=>{
   const line=document.createElement('div')
   line.textContent=(done?'済　':'○　')+title+'　'+dist
@@ -355,52 +398,110 @@ $('place').onclick=()=>{
  for(const id of [0,1,2,4,3,5,6,7]){
   const best=stalls.filter(s=>s.id===id).sort((a,b)=>Math.abs(a.z-p.z)-Math.abs(b.z-p.z))[0]
   const z=best.z-p.z
-  row(names[id],stamps.has(id)||snacks.has(id),(best.s<0?'西':'東')+'側・'+(Math.abs(z)<2.5?'この辺り':(z<0?'神社へ':'入口へ')+Math.round(Math.abs(z))+'m'))
+  row(names[id],stamps.has(id)||snacks.has(id),(best.s<0?'西':'東')+'側・'+(Math.abs(z)<2.5?'この辺り':(z<0?'神社へ':'高台へ')+Math.round(Math.abs(z)+Math.abs(p.x))+'m'))
  }
+ row('灯籠流し',sent,'橋の西端')
+ row('絵馬',plaque.visible,'境内の東')
  book.showModal()
 }
 $('closeBook').onclick=()=>book.close()
+const race=lanternRun(world,bloom,tone)
+function beginRun(){
+ if(!started)$('start').click()
+ $('hud').classList.remove('clear')
+ keys.clear();release();resetAngle();first=false;run=false
+ $('run').classList.remove('fast');$('run').textContent='走る';$('lens').textContent='主観'
+ player.set(0,12,50.61);heading=vx=vz=0;travelerModel.root.rotation.y=0;pitch=-.27
+ $('feedback').getAnimations().forEach(a=>a.cancel())
+ $('hud').hidden=true;$('hint').hidden=true
+ if(book.open)book.close()
+ race.start()
+}
+$('challenge').onclick=$('again').onclick=$('raceBook').onclick=beginRun
+$('stop').onclick=$('free').onclick=()=>{
+ race.stop();$('hud').hidden=false;resetAngle();keys.clear();lastText=''
+}
 
 function walk(dt){
  const key=k=>+keys.has(k)
- yaw+=dt*1.8*(key('ArrowLeft')-key('ArrowRight'))
- let u=mx+key('KeyD')-key('KeyA'),v=my+key('KeyS')+key('ArrowDown')-key('KeyW')-key('ArrowUp')
- let pace=Math.hypot(u,v),scale=dt*2.45/Math.max(1,pace),p=eye.position
- p.z=T.MathUtils.clamp(p.z+(v*cos(yaw)-u*sin(yaw))*scale,-27.3,19)
- let limit=p.z<-22.7&&p.z> -26.95?5.02:p.z< -20.7?1.94:2.28
- if(Math.abs(p.x)>1.94&&p.z< -22.44)p.z=T.MathUtils.clamp(p.z,-26.94,-22.71)
- limit=p.z< -22.7&&p.z> -26.95?5.02:p.z< -20.7?1.94:2.28
- let xx=T.MathUtils.clamp(p.x+(u*cos(yaw)+v*sin(yaw))*scale,-limit,limit)
- for(let z of [-23,-26])if(Math.abs(p.z-z)<.64&&Math.abs(Math.abs(xx)-3.55)<.63){
-  if(Math.abs(Math.abs(p.x)-3.55)>=.63)xx=p.x
-  else p.z=z+Math.sign(p.z-z||1)*.65
- }
- p.x=xx
- let prev=bob;bob+=pace*scale*4.7;p.y=1.56+.034*sin(bob)
- if(Math.floor(prev/(2*pi))!==Math.floor(bob/(2*pi)))tone(115,.085,.033,45)
+ yaw+=dt*1.93*(key('ArrowLeft')-key('ArrowRight'))
+ const u=mx+key('KeyD')-key('KeyA'),v=my+key('KeyS')+key('ArrowDown')-key('KeyW')-key('ArrowUp')
+ const scale=(run||key('ShiftLeft')||key('ShiftRight')?5.48:2.86)/Math.max(1,Math.hypot(u,v))
+ const accel=1-Math.exp(-dt*13)
+ vx+=((u*cos(yaw)+v*sin(yaw))*scale-vx)*accel
+ vz+=((v*cos(yaw)-u*sin(yaw))*scale-vz)*accel
+ const p=player,x=p.x,z=p.z
+ slide(p,vx*dt,vz*dt)
+ const dist=Math.hypot(x-p.x,z-p.z)
+ if(dist>.001)heading=Math.atan2(x-p.x,z-p.z)
+ const prev=bob;bob+=dist*4.9
+ if(Math.floor(prev/pi)!==Math.floor(bob/pi))tone(p.z>34&&p.z<38?168:108,.102,.038,42)
  near=null;let best=4
  for(let a of stalls){
- let dx=a.s*2.76-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),dot=(-dx*sin(yaw)-dz*cos(yaw))/d
- if(d<3.6&&Math.abs(dz)<2.67&&dot>-.16&&d-dot<best){near=a;best=d-dot}
+  let dx=a.s*2.76-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),dot=(-dx*sin(yaw)-dz*cos(yaw))/d
+  if(d<3.6&&Math.abs(dz)<2.67&&dot>-.16&&d-dot<best){near=a;best=d-dot}
  }
  if(p.z<-23)near={id:p.x>4?9:p.x< -4?10:8}
+ if(p.z>50.3)near={id:8}
+ if(p.x< -19.5)near={id:11}
+ if(p.x>18.5)near={id:2}
  ambience(p.x,p.z)
- let loc=p.z<-21?'境内':p.z<-9?'鳥居前':p.z<7?'夜店通り':'表参道'
- let text=loc+'　›<br>祭り帳　'+stamps.size+' / 4'
- if(text!==lastText){$('place').innerHTML=lastText=text}
+ let loc=p.z>50?'月見台':p.x< -19?'灯籠河岸':p.x>19?'櫓広場':p.z>33.94&&p.z<38.06?'朱の橋':p.z>21?'月見坂':p.z<-21?'境内':p.z<-9?'鳥居前':p.z<7?'夜店通り':'表参道'
+ if(lastText!==loc){
+  lastText=loc
+  if(loc==='朱の橋')notice('← 灯籠流し　　↑ 夜店通り　　太鼓櫓 →',5100)
+  if(loc==='表参道')notice('行きたい屋台の方を向くと、店に入れます。')
+ }
+ $('where').textContent=loc
+ $('count').textContent='祭り帳　'+stamps.size+' / 4'
  $('action').hidden=!near
- if(near){let label=near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size===4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉';if($('action').textContent!==label)$('action').textContent=label}
+ if(near){
+  let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size===4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
+  if($('action').textContent!==label)$('action').textContent=label
+ }
+ return dist/Math.max(.001,dt)
 }
+function camera(dt,t,speed){
+ const p=player,high=height(p.z)
+ if(!manual){
+  const down=stairs(p.z)
+  const aim=!started?-.207:first?(down?-.29:0):down?-.375:p.z>50?-.25:-.135
+  pitch+=(aim-pitch)*(1-Math.exp(-dt*4))
+ }
+ const lookUp=pitch>.31,fp=first||lookUp
+ let range=fp?0:p.z>21?4.56:3.61
+ const c=cos(yaw),s=sin(yaw)
+ // Avoid putting the camera into stalls, lantern posts or the bank.
+ for(let r=.18;r<range;r+=.16){
+  if(!valid(p.x+s*r,p.z+c*r)){range=r-.13;break}
+ }
+ if(range<1.56)range=0
+ const y=high+(race.active?1.47:1.17)-(range?range*Math.tan(pitch):-.51)
+ eye.position.set(p.x+range*s,Math.max(y,height(p.z+range*c)+1.01)+(range?0:.018*sin(bob)),p.z+range*c)
+ eye.rotation.set(pitch,yaw,0,'YXZ')
+ travelerModel.root.visible=range>1
+ travelerModel.update(t,dt,speed,heading,stairs(p.z))
+ valleyScene.tick(t,eye,dt)
+}
+const drawScene=finish(renderer)
 let prev=performance.now(),slow=0
 function frame(now){
  let dt=Math.min(.1,(now-prev)/1000);prev=now
- if(!playing&&dt>.045&&++slow===24&&renderer.getPixelRatio()>1)renderer.setPixelRatio(1)
- if(!playing){
- if(started&&!book.open)walk(dt)
- eye.rotation.set(pitch,yaw,0,'YXZ');sky.position.copy(eye.position)
+ if(!playing&&dt>.045){slow++}else slow=Math.max(0,slow-1)
+ if(slow>25&&renderer.getPixelRatio()>.83){
+  renderer.setPixelRatio(Math.max(.82,renderer.getPixelRatio()*.79));slow=0
+ }
+ if(!playing&&!book.open){
+ const wasDone=race.done
+ const speed=race.active?race.update(player,dt):started?walk(dt):0
+ if(race.active){
+  if(race.done){if(!wasDone){age=12;finale=18;pitch=.71;manual=true}}
+  else{pitch+=(-.28-(stairs(player.z)?.23:0)-pitch)*Math.min(1,5*dt);manual=true}
+ }
+ camera(dt,now/1000,speed||0)
  streetLife(now/1000,dt)
- lamp.position.set(eye.position.x*.8,2.39,eye.position.z-.9)
- animateBatches();fireworks(dt);renderer.render(world,eye)
+ lamp.position.set(player.x,player.y+2.39,player.z-.9)
+ animateBatches();fireworks(dt);drawScene(world,eye)
  }
  requestAnimationFrame(frame)
 }
@@ -414,6 +515,12 @@ const grain=texture(256,256,c=>{
 })
 grain.wrapS=grain.wrapT=T.RepeatWrapping
 function surface(geo,src,m){
+ if(src.name==='Andesite'||src.name==='Deck'){
+  const pos=geo.getAttribute('position'),arr=[]
+  for(let i=0;i<pos.count;i++)arr.push(pos.getX(i)/5,pos.getZ(i)/5+pos.getY(i)*.1)
+  const pavement=stone.clone();pavement.repeat.set(1,1);pavement.needsUpdate=true
+  geo.setAttribute('uv',new T.Float32BufferAttribute(arr,2));m.map=pavement;m.color.set(0xffedee)
+ }
  if(['Cedar','Cypress','Hinoki','Shimenawa'].includes(src.name)){
   const pos=geo.getAttribute('position'),arr=[]
   for(let i=0;i<pos.count;i++){
@@ -445,7 +552,8 @@ world.add(plaque)
 
 // Each linked Blender mesh is drawn once for all of its placements.
 async function loadTown(){
- const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=3')
+ $('progress').value=18
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=4',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
  const groups=new Map()
  scene.updateMatrixWorld(true)
  scene.traverse(node=>{
@@ -466,11 +574,13 @@ async function loadTown(){
   matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
   world.add(mesh)
  }
- $('start').textContent='参道を歩く　〉';$('start').disabled=false
- requestAnimationFrame(frame)
+ $('progress').value=95
+ frame(performance.now())
+ $('progress').value=100
+ $('start').textContent='祭りへ行く　→';$('start').disabled=$('challenge').disabled=false;document.body.classList.add('ready')
 }
 loadTown().catch(error=>{
- console.error(error)
+ console.error(error);$('loading').hidden=true
  $('start').textContent='読み込みに失敗しました。再試行'
  $('start').onclick=()=>location.reload()
  $('start').disabled=false

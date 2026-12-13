@@ -376,10 +376,10 @@ export function ambience(x,z){
  if(!rustle)return
  const at=(a,b)=>Math.max(0,1-hypot(x-a,z-b)/5)
  const volume=enabled&&!playing&&!document.hidden?1:0
- streetVolume=.31+.55*at(-3,0)+.55*at(3,-18)
+ streetVolume=.31+.55*at(-3,0)+.55*at(3,-18)+.6*at(22,36)
  const t=audio.currentTime
  rustle.setTargetAtTime(volume*(z< -21?.014:.048),t,.3)
  sizzle.setTargetAtTime(volume*.074*(at(-3,6)+at(3,-12)+at(3,0)),t,.18)
- runningWater.setTargetAtTime(volume*.13*at(-6,-24.5),t,.22)
+ runningWater.setTargetAtTime(volume*.13*at(-6,-24.5)+volume*.065*Math.max(0,1-Math.abs(z-36)/6),t,.22)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio?.suspend();else if(enabled)audio?.resume()})

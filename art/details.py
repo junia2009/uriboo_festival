@@ -125,6 +125,6 @@ box(glass,-.04,1.18,0,.026,.58,.026)
 place(finish('Temizu'),court,-6.15,0,-24.5)
 for i in range(3):box(wood,0,.48,i*.19-.19,2.2,.069,.172)
 for k in [-1,1]:box(dark,k*.82,.22,0,.16,.45,.55)
-place(finish('Engawa'),court,0,0,20.8)
+place(finish('Engawa'),court,4.85,0,20.8)
 for s in [-1,1]:
  for z in [-27.1,-22.4]:place(toro,court,s*5.55,0,z,pi/4,.7)

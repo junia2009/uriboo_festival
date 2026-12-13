@@ -1,0 +1,27 @@
+import {strict as assert} from 'node:assert'
+import {readFileSync} from 'node:fs'
+const {height,slide,valid}=await import('data:text/javascript;base64,'+readFileSync(new URL('../route.js',import.meta.url)).toString('base64'))
+const p={x:0,y:12,z:50.61}
+assert.equal(height(p.z),12)
+slide(p,0,-14.61)
+assert.equal(p.y,6)
+for(const x of [-24,20]){
+ slide(p,x,0)
+ assert(Math.abs(p.x-x)<.01)
+ slide(p,-x,0)
+}
+assert(!valid(23,36))
+assert(!valid(-14,32))
+slide(p,0,-24)
+assert.equal(p.y,0)
+assert(Math.abs(p.z-12)<.01)
+slide(p,0,-36.5)
+assert(Math.abs(p.z+24.5)<.01)
+slide(p,4.7,0)
+assert(p.x>4)
+slide(p,-9.4,0)
+assert(p.x< -4)
+slide(p,4.7,0)
+slide(p,0,77)
+assert.equal(p.y,12)
+console.log('月見台、朱の橋、両岸、参道、境内の往復を確認')
