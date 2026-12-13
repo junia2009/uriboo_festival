@@ -6,7 +6,7 @@ import {traveler} from './traveler'
 import {stairs,height,slide,valid} from './route'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
-import {openStall,playing,stamps,tone,sound,snacks,ambience} from './stalls'
+import {historyFor,openStall,playing,stamps,tone,sound,snacks,ambience} from './stalls'
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos}=Math
 let seed=72
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -224,7 +224,7 @@ function stall(s,z,id){
 }
 for(let s of [-1,1]){
 
- ;(s<0?[0,4,2,5,7,3]:[3,1,6,0,4,2]).forEach((id,i)=>stall(s,12-i*6,id))
+ ;(s<0?[0,4,2,5,7,12]:[3,1,6,13,14,15]).forEach((id,i)=>stall(s,12-i*6,id))
  for(let j=0;j<6;j++)person(s*(1.05+(j%2)*.57),11-j*5.6,j%2?0:pi,true)
  for(let j=0;j<4;j++)person(s*2.12,6-j*6+rand(),s*pi/2)
 }
@@ -282,7 +282,7 @@ function fireworks(dt){
   age=0
   const s=shells[shellNo++%shells.length]
   s.mesh.position.set(finale?sin(shellNo*2.4)*15:rand()*24-12,21+rand()*9,-45)
-  s.t=started?0:.81;s.radius=finale?6+rand()*5:7;s.shape=shellNo%3
+  s.t=started?0:.81;s.radius=finale?6+rand()*5:7;s.shape=finale&&stamps.size===8&&shellNo%2===0?3:shellNo%3
   const color=new T.Color([0xffc455,0xff659c,0x65faff,0xab84ff,0xff8038][shellNo%5])
   for(let i=0;i<180;i++){
    const hue=i%6===0?new T.Color(0xffebbd):color
@@ -299,6 +299,11 @@ function fireworks(dt){
    for(let j=0;j<6;j++){
     const t=Math.max(0,s.t-j*.042),r=s.radius*(1-Math.exp(-t*1.86))*(s.shape===1&&i%2?.59:1)
     const k=i*18+j*3
+    if(s.shape===3){
+     const flower=r*(.74+.26*cos(5*a))
+     s.pos[k]=flower*cos(a);s.pos[k+1]=flower*sin(a)-t*t*.69;s.pos[k+2]=0
+     continue
+    }
     s.pos[k]=r*cos(a)*(s.shape===2?1:d)
     s.pos[k+1]=(s.shape===2?sin(a):v)*r-t*t*1.02
     s.pos[k+2]=s.shape===2?0:r*d*sin(a)
@@ -416,12 +421,14 @@ $('action').onclick=()=>{
  }
  if(near.id===8){
   yaw=0;pitch=player.z>30?.118:.66;manual=true;age=10
-  if(stamps.size===4)finale=18
+  if(stamps.size>=4)finale=stamps.size===8?36:18
   tone(980,1.5,.07);return
  }
- openStall(near.id,names[near.id],()=>{keys.clear();if(stamps.size===4)age=5})
+ openStall(near.id,names[near.id],()=>{keys.clear();if(stamps.size>=4)age=5})
 }
+Object.assign(names,{12:'輪投げ',13:'ヨーヨー釣り',14:'スマートボール',15:'花火合わせ'})
 const calls=['餌で集めて、一気にすくおう','三杯、きれいに仕上げてね','太鼓の音に合わせておいで','ぱりっと、ひと口どうぞ','焼きたてが一番だよ','ふわふわ、できたてだよ','醤油の焦げたいい匂い','冷えてるよ、一本どうぞ']
+Object.assign(calls,{12:'動く的を狙って七投勝負',13:'紙ひもが切れないようにね',14:'真ん中に落ちたら八点だよ',15:'四角くつないで一斉開花'})
 let lastText=''
 const book=$('book')
 $('place').onclick=()=>{
@@ -432,17 +439,30 @@ $('place').onclick=()=>{
   const line=document.createElement('div')
   line.textContent=(done?'済　':'○　')+title+'　'+dist
   if(done)line.className='collected'
-  $('list').appendChild(line)
+  $('list').appendChild(line);return line
  }
- for(const id of [0,1,2,4,3,5,6,7]){
+ for(const id of [12,13,14,15,0,1,2,4,3,5,6,7]){
   const best=stalls.filter(s=>s.id===id).sort((a,b)=>Math.abs(a.z-p.z)-Math.abs(b.z-p.z))[0]
   const z=best.z-p.z
-  row(names[id],stamps.has(id)||snacks.has(id),(best.s<0?'西':'東')+'側・'+(Math.abs(z)<2.5?'この辺り':(z<0?'神社へ':'高台へ')+Math.round(Math.abs(z)+Math.abs(p.x))+'m'))
+  const done=stamps.has(id)||snacks.has(id)
+  const btn=document.createElement('button')
+  btn.className='shopLink'+(done?' collected':'')
+  const label=document.createElement('b'),detail=document.createElement('span')
+  label.textContent=(done?'済　':'')+names[id]
+  detail.textContent=(best.s<0?'西':'東')+Math.round(Math.hypot(best.s*2.76-p.x,z))+'m　'+([3,5,6,7].includes(id)?'味見':historyFor(id))+' 〉'
+  btn.append(label,detail)
+  btn.onclick=()=>{
+   book.close();freeze();player.set(best.s*.84,0,best.z);heading=yaw=-best.s*pi/2
+   manual=false;pitch=-.09;near=best;$('hud').classList.remove('clear')
+   $('action').click()
+  }
+  $('list').appendChild(btn)
  }
  row('灯籠流し',sent,'橋の西端')
  row('絵馬',plaque.visible,'境内の東')
  book.showModal()
 }
+$('arcades').onclick=()=>{if(!started)$('start').click();$('place').click()}
 $('closeBook').onclick=()=>book.close()
 const race=lanternRun(world,bloom,tone)
 function beginRun(){
@@ -492,10 +512,10 @@ function walk(dt){
   if(loc==='表参道')notice('行きたい屋台の方を向くと、店に入れます。')
  }
  $('where').textContent=loc
- $('count').textContent='祭り帳　'+stamps.size+' / 4'
+ $('count').textContent='祭り帳　'+stamps.size+' / 8'
  $('action').hidden=!near
  if(near){
-  let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size===4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
+  let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size===8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
   const call=calls[near.id]||''
   if($('action').dataset.call!==call)$('action').dataset.call=call
   if($('action').textContent!==label)$('action').textContent=label
@@ -604,7 +624,7 @@ world.add(plaque)
 // Each linked Blender mesh is drawn once for all of its placements.
 async function loadTown(){
  $('progress').value=18
- const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=5',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=6',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
  const groups=new Map()
  scene.updateMatrixWorld(true)
  scene.traverse(node=>{
@@ -628,7 +648,7 @@ async function loadTown(){
  $('progress').value=95
  frame(performance.now())
  $('progress').value=100
- $('start').textContent='祭りへ行く　→';$('start').disabled=$('challenge').disabled=false;document.body.classList.add('ready')
+ $('start').textContent='祭りへ行く　→';$('start').disabled=$('challenge').disabled=$('arcades').disabled=false;document.body.classList.add('ready')
 }
 loadTown().catch(error=>{
  console.error(error);$('loading').hidden=true

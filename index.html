@@ -114,14 +114,25 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 @media(max-height:520px){#clock{top:73px;right:63px}#take{top:73px;right:112px}#scenic{top:73px}}
 #action[data-call]:not([data-call=""])::before{content:attr(data-call);position:absolute;right:0;bottom:calc(100% + 9px);white-space:nowrap;color:#fff2d1;font:13px serif;letter-spacing:.04em;background:#211323df;padding:8px 11px;border-radius:10px 10px 1px 10px;pointer-events:none}
 @media(max-width:350px),(max-height:395px){#action::before{display:none}}
+#arcades{background:#19213bd9;border-color:#e3b86e;color:#fff0cd;font-size:15px;padding:10px 24px}
+#entry{flex-wrap:wrap;justify-content:center}
+.shopLink{display:flex;justify-content:space-between;align-items:center;border:none;border-bottom:1px dashed #b78b59;width:100%;border-radius:0;padding:12px 1px;font:14px serif;letter-spacing:0;background:none;color:#402122}
+.shopLink span{font:11px sans-serif;color:#705038}
+.shopLink:hover{background:#e8c88666}
+#mode,#back,#go{font-size:14px;padding:10px 12px;letter-spacing:.04em}
+#mode{color:#ffdf97;background:#3a2432}
+#score{min-height:1.6em;margin:7px 0;font-size:14px}
+#rules{font-size:13px;line-height:1.5}
+@media(max-height:560px){#board{grid-row:1/7}#mode{justify-self:center}#back,#go,#mode{padding:6px 11px}#entry{flex-direction:row;gap:5px}#arcades{padding:7px 10px}}
+@media(max-width:360px){#back,#go,#mode{padding:9px 8px;font-size:13px}.shopLink{font-size:12px}.shopLink span{font-size:10px}}
 </style>
 <canvas id="view"></canvas>
 <div id="intro">
  <div class="heading"><small>うりぼう神社　夏季例大祭</small><h1>宵祭り</h1><div class="roman">Y O I M A T S U R I</div></div>
- <div id="entry"><button disabled id="start">灯りをともしています</button><button id="challenge" disabled>灯送りに挑戦</button></div>
+ <div id="entry"><button disabled id="start">灯りをともしています</button><button id="challenge" disabled>灯送りに挑戦</button><button id="arcades" disabled>屋台で遊ぶ　八種</button></div>
 </div>
 <div id="hud" hidden>
- <button id="place"><span id="where">月見台</span><br><span id="count">祭り帳　0 / 4</span></button>
+ <button id="place"><span id="where">月見台</span><br><span id="count">祭り帳　0 / 8</span></button>
  <div id="tools"><button id="north" aria-label="神社を向く">北 ↑</button><button id="lens">主観</button><button id="sound">音　入</button></div>
  <button id="scenic" aria-label="画面表示を切り替える"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/><circle cx="12" cy="12" r="4"/></svg></button><button id="clock" title="空の時間を切り替える" aria-label="時間帯を切り替える">夜へ</button>
  <button id="take" aria-label="写真を撮る"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
@@ -145,6 +156,6 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 </div>
 <div id="result" hidden><h2 id="headline"></h2><p id="rating"></p><p id="record"></p><button id="again">再挑戦</button> <button id="free">境内を歩く</button></div>
 <div id="loading"><svg viewBox="0 0 92 116" width="83" height="105" fill="none" stroke="#ffbb78" stroke-width="2"><path d="M46 0v21M29 21h34M29 97h34M46 97v19"/><rect x="16" y="23" width="60" height="72" rx="27" fill="#b53c2c"/><path d="M20 40h52M16 50h60M16 60h60M16 70h60M20 80h52"/><circle cx="46" cy="59" r="20" fill="#ffd794"/><text x="46" y="68" text-anchor="middle" font-size="25" stroke="none" fill="#9c2f24">祭</text></svg><p>灯りをともしています</p><progress id="progress" max="100" value="6"></progress></div>
-<dialog id="book"><h2>祭り帳</h2><p>月見台 → 朱の橋 → 夜店通り → 神社<br>神社に向かって左が西、右が東です。</p><div id="list"></div><p>上の4店で祭り印を集めると、境内で大花火が上がります。下の4店では食べ歩きを楽しめます。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
-<div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">参道に戻る</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=5";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<dialog id="book"><h2>祭り帳</h2><p>店を選ぶと、その屋台から始められます。<br>上級をクリアすると「皆伝」が付きます。</p><div id="list"></div><p>祭り印4つで境内の大花火、8つで倍の長さの花火大会。記録はこのブラウザに残ります。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
+<div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">店を出る</button> <button id="mode">上級に挑戦</button> <button id="go">遊ぶ</button></article></div>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=6";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>

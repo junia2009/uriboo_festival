@@ -111,17 +111,17 @@ for m in [verm,indigo,jade]:
   for k in [-1,1]:beam(rope,(-1.375,.25,j*.31),(-1.375,.34,j*.31+k*.15),.011)
  covers.append(finish('Curtain'))
 signs=[]
-for i in range(8):
+for i in range(12):
  for j in range(32):
   pts=[];uv=[]
   for u,v in [(j/32,0),((j+1)/32,0),((j+1)/32,1),(j/32,1)]:
    pts.append((-1.5-.022*sin(u*50),2.08+v*.76+.018*cos(8*pi*u),u*4.55-2.275))
-   uv.append((u,1-(i+.998-.996*v)/8))
+   uv.append((u,1-(i+.998-.996*v)/12))
   add(noren,pts,[(0,1,2,3)],uv)
  signs.append(finish('Noren_'+str(i)))
-for s,ids in [(-1,[0,4,2,5,7,3]),(1,[3,1,6,0,4,2])]:
+for s,ids in [(-1,[0,4,2,5,7,8]),(1,[3,1,6,9,10,11])]:
  for j,i in enumerate(ids):
-  for obj in [frame,covers[[0,1,1,0,0,0,1,2][i]],signs[i]]:place(obj,shops,s*4.08,0,12-j*6,pi if s<0 else 0)
+  for obj in [frame,covers[[0,1,1,0,0,0,1,2,0,2,1,1][i]],signs[i]]:place(obj,shops,s*4.08,0,12-j*6,pi if s<0 else 0)
 # Ribbed lanterns sit on a continuous sagging cable.
 lamps=[]
 for m in (cream,scarlet):
@@ -136,7 +136,7 @@ cable=finish('Wire')
 for z in range(-20,23,7):
  place(cable,fest,0,0,z)
  for i in range(-6,7):place(lamps[int(i%2==0)],fest,i*.85,3.59+i*i*.029,z)
-for s,ids in [(-1,[0,4,2,5,7,3]),(1,[3,1,6,0,4,2])]:
+for s,ids in [(-1,[0,4,2,5,7,8]),(1,[3,1,6,9,10,11])]:
  for j,i in enumerate(ids):
   for k in [-1,1]:place(lamps[int(i%2==0)],fest,s*2.54,1.87,12-6*j+k*1.99,0,1.1)
 # Kasagi, double lintel, bronze fittings, braided rope, shide.

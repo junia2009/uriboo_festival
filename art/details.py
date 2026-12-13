@@ -9,7 +9,7 @@ def pot(m,x,y,z,r,h):
 def orb(m,x,y,z,r,h,n=12):
  lathe(m,x,y,z,[(h*sin(k*pi/8),r*cos(k*pi/8)) for k in range(-3,4)],n)
 def repeat(obj,i,positions):
- for s,ids in [(-1,[0,4,2,5,7,3]),(1,[3,1,6,0,4,2])]:
+ for s,ids in [(-1,[0,4,2,5,7,8]),(1,[3,1,6,9,10,11])]:
   for j,kind in enumerate(ids):
    if i!=kind:continue
    for x,y,z,a,size in positions:place(obj,goods,s*(4.08+x),.976+y,12-j*6+z*s,pi*(s<0)+a,size)
@@ -128,3 +128,44 @@ for k in [-1,1]:box(dark,k*.82,.22,0,.16,.45,.55)
 place(finish('Engawa'),court,4.85,0,20.8)
 for s in [-1,1]:
  for z in [-27.1,-22.4]:place(toro,court,s*5.55,0,z,pi/4,.7)
+# Prize shelves, rope rings, striped balloons, pin boards and star shells.
+palette=[scarlet,ice,gold,glass,pink]
+for i in range(3):
+ x=-1.17+i*.32
+ box(honey,x,.06+i*.08,0,.32,.12+i*.16,3.44)
+ for j in range(-3,4):
+  z=j*.48
+  lathe(brass,x,.12+i*.16,z,[(0,.041),(.3,.041),(.32,.028)])
+  orb(palette[(j+i)%5],x,.43+i*.16,z,.065,.065)
+for i in range(4):
+ for j in range(20):
+  a=j*pi/10;b=a+pi/10
+  beam(rope if i%2 else red,(-.94+.255*sin(a),.032+i*.045,1.79+.255*cos(a)),(-.94+.255*sin(b),.032+i*.045,1.79+.255*cos(b)),.034)
+one(8,'Wanage')
+box(water,-.85,.114,0,.92,.22,3.7)
+for k in [-1,1]:
+ box(jade,-.85+.48*k,.15,0,.068,.3,3.8)
+ box(jade,-.85,.15,k*1.86,.99,.3,.08)
+for j in range(10):
+ for i in range(2):
+  x=-1.08+.43*i;z=-1.62+j*.35+.1*i
+  orb(palette[(j+i*2)%5],x,.306,z,.17,.184)
+  lathe(white,x,.306,z,[(-.019,.171),(.01,.171)])
+  box(rope,x,.531,z,.012,.107,.012)
+one(9,'YoYo')
+for j in range(-1,2):
+ z=j*1.2
+ box(verm,-.85,.075,z,1.08,.15,1.11)
+ box(jade,-.85,.155,z,.99,.024,1.02)
+ for i in range(6):
+  for k in range(6):
+   lathe(brass,-1.23+i*.15,.16,z-.41+k*.157+.063*(i%2),[(0,.014),(.06,.014)],6)
+ for i in range(4):orb(ice,-1.27,.226,z-.16+.112*i,.054,.054)
+one(10,'SmartBall')
+for j in range(-4,5):
+ for i in range(2):
+  x=-1.13+i*.48;z=j*.41
+  lathe(black,x,0,z,[(0,.15),(.116,.15)])
+  orb(palette[(j+i)%5],x,.263,z,.19,.19)
+  lathe(brass,x,.444,z,[(0,.046),(.084,.046)])
+one(11,'Hanabi')
