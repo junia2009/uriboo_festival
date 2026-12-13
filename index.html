@@ -20,9 +20,30 @@ article{width:min(94vw,490px,110vh);background:#141929f5;border:1px solid #cda46
 h2{font-weight:500;letter-spacing:.18em;margin:4px}p{font:14px/1.6 sans-serif;margin:10px 0}
 #board{position:static;width:100%;height:min(38svh,300px);border-radius:6px}#go{padding:12px 20px}
 @media(max-height:500px){article{padding:5px}p,h2{margin:2px}#intro{padding-bottom:4vh}}
+#overlay{background:radial-gradient(ellipse,#170e245e,#100718ed);backdrop-filter:blur(3px)}
+article{background:linear-gradient(#2b1820,#14162a);border:1px solid #ffc67988;box-shadow:0 20px 60px #08031288,inset 0 0 0 4px #21131c,inset 0 0 0 5px #ac794958;width:min(96vw,530px);padding:16px}
+#board{display:block;width:min(100%,calc((100svh - 251px)*.9));height:auto;aspect-ratio:9/10;margin:auto;border:2px solid #dfb27c87;border-radius:16px;cursor:crosshair}
+#score{color:#feda9a;font-weight:bold;letter-spacing:.04em}
+#rules{min-height:3.2em;font-size:14px;max-width:31em;margin:8px auto}
+h2{color:#ffebc1;font-size:22px}
+#back,#go{padding:11px 22px}
+@media(max-height:560px){
+article{width:min(96vw,850px);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 15px;padding:8px}
+#board{grid-row:1/6;grid-column:1;height:calc(100svh - 50px);width:auto}
+#rules{min-height:auto}#go,#back{justify-self:center;padding:7px 16px}
+}
+#place{left:14px;padding:7px 14px;text-align:left;line-height:1.6;border-radius:12px;font-size:13px}
+#book{width:min(92vw,390px);max-height:93svh;padding:18px;border:1px solid #a97d4c;border-radius:12px;background:#fff2d2;color:#4b271e;text-align:center;touch-action:pan-y}
+#book *{touch-action:pan-y}#book::backdrop{background:#110d20c9}#book h2{color:#8c291e}
+#list div{border-bottom:1px dashed #c2a677;padding:8px 0;font:14px sans-serif;text-align:left}
+#list .collected{color:#b73222;font-weight:bold}#closeBook{color:#fff4dd;background:#8d2e20}
+#overlay:not([hidden]) article{animation:arrive .24s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(16px)}}
+@media(prefers-reduced-motion:reduce){#overlay:not([hidden]) article{animation:none}}
 </style>
 <canvas id="view"></canvas>
 <div id="intro"><small>うりぼう神社　夏季例大祭</small><h1>宵祭り</h1><button disabled id="start">参道を読み込み中…</button></div>
-<div id="hud" hidden><div id="place">表参道<br>祭り印　0 / 3</div><button id="sound">音　入</button><div id="stick"><div id="knob"></div></div><button id="action" hidden></button><div id="hint">左下で歩く　・　画面をなぞって見回す</div></div>
-<div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="800" height="500"></canvas><p id="score"></p><button id="back">参道に戻る</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js";document.body.appendChild(script)}else{document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<div id="hud" hidden><button id="place">表参道　›<br>祭り帳　0 / 4</button><button id="sound">音　入</button><div id="stick"><div id="knob"></div></div><button id="action" hidden></button><div id="hint">左下で歩く　・　画面をなぞって見回す</div></div>
+<dialog id="book"><h2>祭り帳</h2><p>神社を向いて左が西、右が東です。</p><div id="list"></div><p>上の4店で祭り印を集めると、境内で大花火が上がります。下の4店では食べ歩きを楽しめます。</p><button id="closeBook">散策に戻る</button></dialog>
+<div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">参道に戻る</button> <button id="go">遊ぶ</button></article></div>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=3";document.body.appendChild(script)}else{document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>

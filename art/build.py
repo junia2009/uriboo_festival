@@ -204,6 +204,7 @@ for s in [-1,1]:
  for j in range(-6,7):box(black,s*2.36,.023,j*.15,.093,.045,.092)
 curb=finish('Drain')
 for j in range(-10,10):place(curb,road,0,0,j*2)
+exec(open(os.path.join(D,'details.py')).read())
 # Render setup stays in the editable project; runtime lighting belongs to the game.
 cam=bpy.data.objects.new('Sando camera',bpy.data.cameras.new('28mm'));studio.objects.link(cam)
 cam.location=xyz(0,1.56,17.8);cam.rotation_euler=(pi/2+.085,0,0);cam.data.lens=25;scene.camera=cam
