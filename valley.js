@@ -110,7 +110,7 @@ export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit
    pine(s*(z>49?10+rand()*6:6+rand()*4),y-.59,z,2+rand()*3)
   }
  }
- for(let i=0;i<43;i++)pine(i*.65-14,10,60+rand()*6,6+rand()*11)
+ for(let i=0;i<43;i++)pine(i*.65-14,10,84+rand()*6,6+rand()*11)
  for(let s of [-1,1]){
   for(let start of [22,38])for(let j=1;j<=11;j+=3)glow(s*3.21,(start===22?0:6)+j*.5+1.43,start+j+.35,3)
   for(let j=0;j<16;j+=3)for(let k of [-1,1])glow(s*(j+3.5),7.76,36+k*3.08,2)

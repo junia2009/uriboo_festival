@@ -34,3 +34,11 @@ for(const x of [-22,19.85]){
   assert.equal(stairs(pier.z,pier.x),false)
  }
 }
+const grove={x:0,y:12,z:57.8}
+slide(grove,0,18)
+assert(grove.z>73.8&&grove.z<74.03)
+assert.equal(grove.y,12)
+assert(!valid(0,76))
+slide(grove,0,-17)
+assert(Math.abs(grove.x)<.001&&grove.z<58)
+console.log('風鈴の小径と池の縁を往復')

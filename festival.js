@@ -1,3 +1,4 @@
+import {nightWalk} from './nightWalk'
 import {memories} from './memories'
 import {lanternRun} from './lanternRun'
 import {finish} from './finish'
@@ -102,30 +103,48 @@ function garment(profile){
 }
 const robe=garment([[.173,.17],[.206,.21],[.189,.66],[.194,.94],[.158,1.09],[.211,1.3],[.205,1.345],[.108,1.396],[.05,1.398]])
 const sleeve=garment([[.066,-.48],[.102,-.45],[.087,-.26],[.092,-.08],[.078,-.016],[.045,.014],[0,.02]])
-function person(x,z,angle,walk=false,vendor=false){
+function person(x,z,angle,walk=false,vendor=false,carry=false){
  const p=new T.Group()
  world.add(p);parent=p;p.position.set(x,0,z);p.rotation.y=angle
  shape(flat,shadow,0xffffff,0,.025,0,1.06,1.26,1,-pi/2)
- const fabric=vendor?0x28344a:[0x345681,0x642754,0x33635e,0xb34257,0x40314e,0xc18d7d][Math.floor(rand()*6)]
+ const fabric=carry?0x1c3765:vendor?0x28344a:[0x345681,0x642754,0x33635e,0xb34257,0x40314e,0xc18d7d][Math.floor(rand()*6)]
  const obi=vendor?0xeee0bb:rand()>.5?0xea9632:0xb32e2c
  const skin=rand()>.5?0xf5ba90:0xd59572,hair=rand()>.5?0x201523:0x36202a
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);parent=g;return g}
  const body=group(0,0,0),arms=[],legs=[]
- shape(robe,vendor?matte:silk,fabric,0,0,0,1,1,.69)
+ shape(robe,vendor||carry?matte:silk,fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
  for(let k of [-1,1]){
   shape(cube,matte,0xffedcd,k*.037,1.267,.121,.029,.287,.018,0,0,k*.55)
   shape(cube,matte,fabric,k*.047,1.243,.135,.032,.262,.017,0,0,k*.55)
  }
  shape(rod,matte,obi,0,.999,0,.199,.191,.146)
  shape(rod,matte,0xf5cd84,0,.997,0,.201,.018,.149)
- if(!vendor)for(let k of [-1,1])ball(obi,k*.074,1,-.168,.105,.091,.073)
+ if(carry){
+  shape(rod,matte,0xffffff,0,1,.01,.207,.12,.152)
+  shape(rod,matte,0xb22924,0,1,.01,.21,.045,.155)
+ }else if(!vendor)for(let k of [-1,1])ball(obi,k*.074,1,-.168,.105,.091,.073)
  else box(0xebe1cd,0,.822,.143,.326,.41,.021)
  for(let k of [-1,1]){
   arms.push(group(.196*k,1.339,0))
-  shape(sleeve,vendor?matte:silk,fabric,0,0,0,1,1,1.29,0,0,.084*k)
-  ball(skin,k*.038,-.478,.05,.044,.083,.046)
+  if(carry){
+   shape(sleeve,matte,fabric,0,0,0,1,.61,1.18,-.97,0,.024*k)
+   pole(0xf8ebe0,0,-.02,.258,.047,.25,.146)
+   ball(skin,0,.107,.283,.055,.059,.05)
+  }else{
+   shape(sleeve,vendor?matte:silk,fabric,0,0,0,1,1,1.29,0,0,.084*k)
+   ball(skin,k*.038,-.478,.05,.044,.083,.046)
+   if(!vendor&&k===1&&locals.length%3===1){
+    pole(0xc18d52,.04,-.44,.11,.012,.18)
+    ball(0xffe9c4,.04,-.277,.11,.128,.127,.015)
+    ball(0xde392d,.04,-.277,.125,.073,.072,.009)
+   }
+  }
   legs.push(group(.083*k,.39,0))
-  pole(0xd19b76,0,-.2,0,.048,.254)
+  if(carry){
+   pole(0x172038,0,.135,0,.081,.485)
+   pole(0xf1e2d8,0,-.19,0,.061,.243)
+   pole(0x263250,0,-.113,0,.067,.052)
+  }else pole(0xd19b76,0,-.2,0,.048,.254)
   ball(0x452822,0,-.335,.026,.065,.031,.127)
   ball(0xefddc6,0,-.302,.03,.05,.029,.091)
  }
@@ -142,15 +161,16 @@ function person(x,z,angle,walk=false,vendor=false){
   ball(0xe4866a,k*.066,-.036,.102,.022,.009,.008)
  }
  ball(skin,0,-.036,.124,.012,.017,.014);ball(0x983a3c,0,-.073,.112,.021,.004,.005)
- if(vendor)shape(rod,matte,0xfff5d6,0,.073,.004,.137,.041,.145)
+ if(vendor||carry)shape(rod,matte,0xfff5d6,0,.073,.004,.137,.041,.145)
  else if(rand()<.64){
   ball(hair,0,.153,-.107,.08,.079,.083)
   for(let i=0;i<5;i++)ball(0xff8464,.12,.101+.028*sin(i*1.256),.03+.028*cos(i*1.256),.017,.018,.018)
  }
  p.scale.setScalar(vendor?1.013:.88+rand()*.14)
- const actor={p,body,head,arms,legs,vendor,walk,speed:.65+.035*rand(),dir:cos(angle),start:x,seed:rand()*12}
+ if(carry)p.scale.setScalar(1)
+ const actor={carry,p,body,head,arms,legs,vendor,walk,pause:0,visit:0,speed:.58+.29*rand(),dir:cos(angle),start:x,seed:rand()*12}
  locals.push(actor);if(walk)people.push(actor)
- parent=world
+ parent=world;return actor
 }
 const vapor=new T.SpriteMaterial({map:texture(64,64,c=>{
  const g=c.createRadialGradient(32,32,1,32,32,32)
@@ -158,15 +178,26 @@ const vapor=new T.SpriteMaterial({map:texture(64,64,c=>{
 }),transparent:true,depthWrite:false})
 function streetLife(t,dt){
  for(const a of locals){
+  if(a.carry)continue
   const {p,body,arms,legs,walk,vendor,speed,dir,start,head,seed}=a
-  const stride=sin(t*speed*8.6+seed)
+  let stride=sin(t*speed*8.6+seed)
   if(walk){
-   p.position.z+=speed*dt*dir
-   if(p.position.z>18)p.position.z=-21
-   if(p.position.z< -21)p.position.z=18
+   const z=p.position.z
+   a.pause=Math.max(0,a.pause-dt)
+   a.visit-=dt
+   if(!a.pause){
+    if((z>18&&dir>0)||(z< -21&&dir<0))a.dir=-dir
+    if(a.visit<0&&Math.abs(z)<17&&Math.abs(z-Math.round(z/6)*6)<.16){
+     a.pause=1.85+seed*.22;a.visit=12+seed
+    }
+   }
+   if(a.pause)stride=0
+   else p.position.z+=speed*dt*a.dir
+   const turn=(a.pause?Math.sign(start)*pi/2:a.dir>0?0:pi)-p.rotation.y
+   p.rotation.y+=Math.atan2(sin(turn),cos(turn))*Math.min(1,dt*5)
    let dz=p.position.z-player.z
    let side=Math.sign(start),avoid=Math.abs(dz)<1.55&&Math.abs(start-player.x)<.56
-   let goal=avoid?(player.x*side>1.32?.67:1.91)*side:start
+   let goal=avoid?(player.x*side>1.32?.67:1.91)*side:a.pause?1.83*side:side*(a.dir>0?.97:1.59)
    p.position.x+=(goal-p.position.x)*Math.min(1,dt*4)
    body.position.y=.022*Math.abs(stride)
    body.rotation.y=.09*stride
@@ -237,6 +268,55 @@ for(let i=-4;i<=4;i++)glow(i,3.65,-29.43,2)
 for(let s of [-1,1])for(let z of [-26,-23,18]){
  if(z===18&&s<0)continue
  glow(s*3.55,1.82,z,3);light(s*3.55,z,5,5)
+}
+const grove=nightWalk(world,texture,glow,tone)
+const carriers=[]
+for(const side of [-1,1])for(const offset of [-1.98,-1.24,1.24,1.98]){
+ const actor=person(offset,35,pi/2,false,false,true)
+ carriers.push({actor,offset,side})
+}
+let mikoshi,festivalTime=-5,beatIndex=-1,viewing=false,viewpoint=0,cheer=0
+function procession(dt){
+ festivalTime+=dt
+ const t=festivalTime,phase=t*.075
+ const x=15.87*sin(phase),z=34.78+.056*sin(4*t),dir=cos(phase)>0?1:-1
+ const beat=t*pi/.48,bounce=.047*sin(2*beat)+cheer*.105
+ cheer=Math.max(0,cheer-dt*2.3)
+ mikoshi.visible=!race.active
+ mikoshi.position.set(x,6+bounce,z)
+ mikoshi.rotation.set(.046*sin(beat),0,.018*cos(beat))
+ for(const {actor,offset,side} of carriers){
+  const {p,body,arms,legs,head}=actor
+  p.visible=mikoshi.visible;p.position.set(x+offset,6,z+.676*side)
+  const target=dir*pi/2
+  p.rotation.y+=(target-p.rotation.y)*Math.min(1,dt*7)
+  const step=sin(beat+.2*offset)*(.12+.35*Math.abs(cos(phase)))
+  const lift=bounce+offset*mikoshi.rotation.z-side*.49*mikoshi.rotation.x
+  body.position.y=lift;head.position.y=1.544+lift
+  head.rotation.y=.15*sin(beat+offset);head.rotation.x=.08*cos(beat)
+  for(let k=0;k<2;k++){
+   legs[k].rotation.x=k?step:-step
+   arms[k].position.y=1.339+lift
+   const supporting=(k?1:-1)===side*dir
+   arms[k].rotation.x=supporting?0:1.38+.22*step
+   arms[k].rotation.y=supporting?0:.16*(k?1:-1)
+  }
+ }
+ const beatNo=Math.floor(t/.48)
+ if(beatNo!==beatIndex){
+  beatIndex=beatNo
+  const volume=viewing?1:Math.max(0,1-Math.hypot(player.x-x,player.z-z)/15)
+  if(started&&!race.active&&!watching&&volume>.01){
+   tone(beatNo%2?161:108,.31,.15*volume,49)
+   if(beatNo%4===0)tone(1440,.53,.034*volume,1430)
+  }
+ }
+ if(!viewing)return
+ const scale=eye.aspect<.85?1.65:1
+ if(viewpoint===0)eye.position.set(x+3.95*scale,8.54,z+3.54)
+ if(viewpoint===1)eye.position.set(x+6.38*scale,7.44,z+1.11)
+ if(viewpoint===2)eye.position.set(x-5.52*scale,12.51,z+6.85*scale)
+ eye.lookAt(x,7.86,z)
 }
 const valleyScene=valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit,glow,flat})
 // Flatten articulated parts into one GPU batch per material and shape.
@@ -348,7 +428,7 @@ function move(e){
  }
 }
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick=e.pointerId;move(e)}
-view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}}
+view.onpointerdown=e=>{grove.stop();view.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}}
 addEventListener('pointermove',move)
 function release(e){
  if(!e||e.pointerId===stick){stick=null;mx=my=0;$('knob').style.transform=''}
@@ -358,6 +438,12 @@ for(let ev of ['pointerup','pointercancel'])addEventListener(ev,release)
 addEventListener('blur',()=>{keys.clear();release()})
 addEventListener('keydown',e=>{
  if(!started||book.open||race.active||album.busy)return
+ if(viewing){
+  if(e.code==='Escape')$('leaveParade').click()
+  if(e.code==='KeyP')album.requestShot()
+  if(e.code==='Space'&&!e.repeat){e.preventDefault();$('cheer').click()}
+  return
+ }
  if(watching){if(e.code==='Escape')$('bank').click();if(e.code==='KeyP')album.requestShot();return}
  if(playing){if(e.code==='Escape')$('back').click();return}
  keys.add(e.code)
@@ -370,7 +456,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM')$('place').click()
  if(e.code==='KeyR')resetAngle()
 })
-function resetAngle(){yaw=0;manual=false;pitch=-.12}
+function resetAngle(){grove.stop();yaw=0;manual=false;pitch=-.12}
 $('north').onclick=resetAngle
 addEventListener('keyup',e=>keys.delete(e.code))
 $('start').onclick=()=>{
@@ -387,6 +473,12 @@ $('clock').onclick=()=>{
  $('clock').textContent=nightTarget?'夕へ':'夜へ'
  notice(nightTarget?'夜の帳が下りる。':'夕暮れの町へ。',1900)
 }
+$('leaveParade').onclick=()=>{
+ freeze();viewing=false;$('parade').hidden=true;$('hud').hidden=false
+}
+$('cheer').onclick=()=>{cheer=1;tone(228,.23,.08,66);tone(1260,.52,.039,1310)}
+$('paradeShot').onclick=album.requestShot
+$('switchView').onclick=()=>{viewpoint=(viewpoint+1)%3}
 $('bank').onclick=()=>{
  freeze();watching=false;$('watch').hidden=true;$('hud').hidden=false
 }
@@ -402,6 +494,11 @@ try{sent=localStorage.yoiRiver==='1'}catch{}
 $('action').onclick=()=>{
  if(!near)return
  release();keys.clear();vx=vz=0;$('hint').hidden=true
+ if(near.id===17){
+  viewing=true;ambience(0,36);viewpoint=0;$('parade').hidden=false;$('hud').hidden=true;return
+ }
+ if(near.id===18){grove.call();$('hint').hidden=true;yaw=pi;pitch=-.25;manual=true;return}
+ if(near.id===19){yaw=heading=pi;manual=false;pitch=-.12;notice('竹林の先に、蛍の池があります。');return}
  if(near.id===11||near.id===9){
   const boat=near.id===11
   album.compose(boat,message=>{
@@ -465,6 +562,13 @@ $('place').onclick=()=>{
  book.showModal()
 }
 $('arcades').onclick=()=>{if(!started)$('start').click();$('place').click()}
+function visit(x,z,angle){
+ book.close();freeze();$('hud').classList.remove('clear')
+ player.set(x,height(z,x),z);travelerModel.root.rotation.y=yaw=heading=angle;manual=false;pitch=-.12;near=null
+ $('hint').hidden=true;lastText=''
+}
+$('toGrove').onclick=()=>visit(0,57.8,pi)
+$('toBridge').onclick=()=>{visit(0,36.94,0);near={id:17};$('action').click()}
 $('closeBook').onclick=()=>book.close()
 const race=lanternRun(world,bloom,tone)
 function beginRun(){
@@ -503,13 +607,18 @@ function walk(dt){
   if(d<3.6&&Math.abs(dz)<2.67&&dot>-.16&&d-dot<best){near=a;best=d-dot}
  }
  if(p.z<-23)near={id:p.x>4?9:p.x< -4?10:8}
- if(p.z>50.3)near={id:8}
+ if(p.z>50.3&&p.z<56)near={id:8}
+ if(p.z>=56&&p.z<59.9&&cos(yaw)>0)near={id:19}
+ if(p.z>72.1)near={id:18}
+ if(p.z>34&&p.z<38)near={id:17}
  if(p.x< -19.5)near={id:11}
  if(p.x>18.5)near={id:2}
  ambience(p.x,p.z)
- let loc=p.z>50?'月見台':p.x< -19?'灯籠河岸':p.x>19?'櫓広場':p.z>33.94&&p.z<38.06?'朱の橋':p.z>21?'月見坂':p.z<-21?'境内':p.z<-9?'鳥居前':p.z<7?'夜店通り':'表参道'
+ let loc=p.z>72.1?'蛍の池':p.z>59.9?'風鈴の小径':p.z>50?'月見台':p.x< -19?'灯籠河岸':p.x>19?'櫓広場':p.z>33.94&&p.z<38.06?'朱の橋':p.z>21?'月見坂':p.z<-21?'境内':p.z<-9?'鳥居前':p.z<7?'夜店通り':'表参道'
  if(lastText!==loc){
   lastText=loc
+  if(loc==='風鈴の小径')notice('風鈴の音をたどって、奥の池へ。')
+  if(loc==='蛍の池')notice('足を止めて、蛍を呼んでみよう。')
   if(loc==='朱の橋')notice('← 灯籠流し　　↑ 夜店通り　　太鼓櫓 →',5100)
   if(loc==='表参道')notice('行きたい屋台の方を向くと、店に入れます。')
  }
@@ -517,7 +626,7 @@ function walk(dt){
  $('count').textContent='祭り帳　'+stamps.size+' / 9'
  $('action').hidden=!near
  if(near){
-  let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size>=8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
+  let label=near.id===17?'神輿を追う':near.id===18?'蛍を呼ぶ':near.id===19?'竹林を向く':near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size>=8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
   const call=calls[near.id]||''
   if($('action').dataset.call!==call)$('action').dataset.call=call
   if($('action').textContent!==label)$('action').textContent=label
@@ -532,7 +641,7 @@ function camera(dt,t,speed){
   pitch+=(aim-pitch)*(1-Math.exp(-dt*4))
  }
  const lookUp=pitch>.31,fp=first||lookUp
- let range=fp?0:p.z>21?4.56:3.61
+ let range=fp?0:p.z>=59?2.05:p.z>21?4.56:3.61
  const c=cos(yaw),s=sin(yaw)
  // Avoid putting the camera into stalls, lantern posts or the bank.
  for(let r=.18;r<range;r+=.16){
@@ -544,6 +653,11 @@ function camera(dt,t,speed){
  eye.rotation.set(pitch,yaw,0,'YXZ')
  travelerModel.root.visible=range>1
  travelerModel.update(t,dt,speed,heading,stairs(p.z,p.x))
+ procession(dt)
+ if(viewing)travelerModel.root.visible=false
+ grove.tick(dt,p,night)
+ if(p.z>72.1&&(speed>.14||keys.has('ArrowLeft')||keys.has('ArrowRight')))grove.stop()
+ if(!viewing&&grove.follow(eye,p))travelerModel.root.visible=false
  lightScene(dt);valleyScene.tick(t,eye,dt,night)
  if(watching&&valleyScene.river.finished)$('bank').click()
  if(watching){travelerModel.root.visible=false;valleyScene.river.watch(eye);valleyScene.sky.position.copy(eye.position)}
@@ -558,15 +672,16 @@ function frame(now){
  }
  if(!playing&&!book.open&&!$('compose').open&&!$('print').open){
  const wasDone=race.done
- const speed=race.active?race.update(player,dt):started&&!watching?walk(dt):0
+ const speed=race.active?race.update(player,dt):started&&!watching&&!viewing?walk(dt):0
  if(race.active){
   if(race.done){if(!wasDone){age=12;finale=18;pitch=.71;manual=true}}
   else{pitch+=(-.28-(stairs(player.z)?.23:0)-pitch)*Math.min(1,5*dt);manual=true}
  }
  camera(dt,now/1000,speed||0)
  streetLife(now/1000,dt)
- lamp.position.set(player.x,player.y+2.39,player.z-.9)
- animateBatches();fireworks(dt);drawScene(world,eye);album.afterRender(watching?'灯籠流し':lastText)
+ if(viewing)lamp.position.set(mikoshi.position.x+1,8.4,36.38)
+ else lamp.position.set(player.x,player.y+2.39,player.z-.9)
+ animateBatches();fireworks(dt);drawScene(world,eye);album.afterRender(viewing?'神輿渡御':watching?'灯籠流し':lastText)
  }
  requestAnimationFrame(frame)
 }
@@ -626,7 +741,9 @@ world.add(plaque)
 // Each linked Blender mesh is drawn once for all of its placements.
 async function loadTown(){
  $('progress').value=18
- const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=7',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=8',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
+ mikoshi=scene.getObjectByName('Mikoshi')
+ world.add(mikoshi)
  const groups=new Map()
  scene.updateMatrixWorld(true)
  scene.traverse(node=>{

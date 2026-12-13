@@ -4,9 +4,11 @@ export function height(z,x=0){
  return Math.min(6,Math.max(0,(z-22)/2))+Math.min(6,Math.max(0,(z-38)/2))
 }
 export const stairs=(z,x=0)=>Math.abs(x)<19.36&&((z>22&&z<34)||(z>38&&z<50))
+export const bend=z=>z<60?0:1.35*Math.sin((z-60)*Math.PI/7.2)
 export function valid(x,z){
  const a=Math.abs(x)
- if(z>59||z< -27.4)return false
+ if(z>=59.9)return z<74.03&&Math.abs(x-bend(z))<1.19
+ if(z< -27.4)return false
  if(z>50.34)return a<6.36
  if(a<2.38&&z>20.76)return true
  if(z>=34.38&&z<=37.62&&a<19.5)return true
@@ -19,7 +21,8 @@ export function slide(p,dx,dz){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.15))
  for(let i=0;i<n;i++){
   if(valid(p.x+dx/n,p.z))p.x+=dx/n
-  if(valid(p.x,p.z+dz/n))p.z+=dz/n
+  const z=p.z+dz/n,x=p.x+bend(z)-bend(p.z)
+  if(valid(x,z)){p.x=x;p.z=z}
  }
  p.y=height(p.z,p.x)
 }

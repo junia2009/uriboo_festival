@@ -125,6 +125,11 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 #rules{font-size:13px;line-height:1.5}
 @media(max-height:560px){#board{grid-row:1/7}#mode{justify-self:center}#back,#go,#mode{padding:6px 11px}#entry{flex-direction:row;gap:5px}#arcades{padding:7px 10px}}
 @media(max-width:360px){#back,#go,#mode{padding:9px 8px;font-size:13px}.shopLink{font-size:12px}.shopLink span{font-size:10px}}
+#parade{position:fixed;bottom:max(5%,env(safe-area-inset-bottom));width:100%;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#parade button,#toBridge,#toGrove{font-size:13px;padding:11px 12px;color:#fff2cb;background:#241429de}
+#parade #cheer{background:#a43326}
+#book #toGrove{background:#20444a}
+#book #toBridge{background:#752730}
 </style>
 <canvas id="view"></canvas>
 <div id="intro">
@@ -147,7 +152,8 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
  <p>文面はこの画面でのみ使用し、送信・自動保存しません。</p>
  <button id="cancelWish">戻る</button> <button id="sendWish">川へ流す</button>
 </dialog>
-<div id="watch" hidden><button id="riverShot">写真を撮る</button> <button id="bank">岸に戻る</button></div>
+<div id="parade" hidden><button id="cheer">わっしょい</button><button id="switchView">視点変更</button><button id="paradeShot">撮影</button><button id="leaveParade">戻る</button></div>
+<div id="watch"  hidden><button id="riverShot">写真を撮る</button> <button id="bank">岸に戻る</button></div>
 <dialog id="print"><img id="shot" alt="撮影した祭りの風景"><p id="shotTitle"></p><button id="dismissShot">戻る</button> <a id="saveShot" download>写真を保存</a></dialog>
 <div id="race" hidden>
  <button id="stop">やめる</button><span id="raceStats"></span>
@@ -156,6 +162,6 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 </div>
 <div id="result" hidden><h2 id="headline"></h2><p id="rating"></p><p id="record"></p><button id="again">再挑戦</button> <button id="free">境内を歩く</button></div>
 <div id="loading"><svg viewBox="0 0 92 116" width="83" height="105" fill="none" stroke="#ffbb78" stroke-width="2"><path d="M46 0v21M29 21h34M29 97h34M46 97v19"/><rect x="16" y="23" width="60" height="72" rx="27" fill="#b53c2c"/><path d="M20 40h52M16 50h60M16 60h60M16 70h60M20 80h52"/><circle cx="46" cy="59" r="20" fill="#ffd794"/><text x="46" y="68" text-anchor="middle" font-size="25" stroke="none" fill="#9c2f24">祭</text></svg><p>灯りをともしています</p><progress id="progress" max="100" value="6"></progress></div>
-<dialog id="book"><h2>祭り帳</h2><p>店を選ぶと、その屋台から始められます。<br>上級をクリアすると「皆伝」が付きます。</p><div id="list"></div><p>祭り印4つで境内の大花火、8つで倍の長さの花火大会。記録はこのブラウザに残ります。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
+<dialog id="book"><h2>祭り帳</h2><button id="toBridge">神輿を追う</button> <button id="toGrove">風鈴の小径へ</button><p>店を選ぶと、その屋台から始められます。<br>上級をクリアすると「皆伝」が付きます。</p><div id="list"></div><p>祭り印4つで境内の大花火、8つで倍の長さの花火大会。記録はこのブラウザに残ります。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
 <div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">店を出る</button> <button id="mode">上級に挑戦</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=7";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=8";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
