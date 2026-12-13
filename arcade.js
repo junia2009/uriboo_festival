@@ -1,4 +1,4 @@
-// Four independent tables share the festival's score, sound and particle effects.
+// Independent tables share the festival's score, sound and particle effects.
 const {sin,cos,PI,hypot,random}=Math
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 const ivory='#fff1cd',amber='#ffcb62',mint='#76f4d4',ink='#17162d'
@@ -299,5 +299,91 @@ export function arcade(id,api){
   }
   return {draw,down,move,up,cancel:reset,result:()=>'最長 '+best+' 玉　一斉開花 '+loops+'回'}
  }
- return ({12:toss,13:fishing,14:smart,15:stars})[id]()
+ function shateki(){
+  const prizes=Array.from({length:12},(_,i)=>({
+   row:Math.floor(i/4),slot:i%4,tilt:0,fall:null,flash:0
+  }))
+  let left=8,aim,impact,chain=0,hits=0,best=0,lock=0,done=false
+  function location(p){
+   const speed=[2.05,1.42,.83][p.row]*(hard?1.58:1)
+   return [120+160*p.slot+sin(t()*speed+p.row*2)*[62,43,hard?35:0][p.row],200+p.row*190]
+  }
+  function prize(p,x,y){
+   c.save();c.translate(x,y)
+   if(p.fall!==null){
+    const u=t()-p.fall
+    c.translate(p.dir*u*108,730*u*u-145*u);c.rotate(p.dir*5*u)
+    c.globalAlpha=Math.max(0,1-u*1.7)
+   }else c.rotate(p.tilt*.37)
+   if(p.row===2){
+    rect(-49,-41,98,94,'#752334',8)
+    rect(-46,-39,92,84,'#148d9a',6)
+    rect(-51,-49,102,24,'#53c7c6',5)
+    rect(-8,-50,16,96,amber,1)
+    for(let k of [-1,1])oval(14*k,-51,18,9,amber,k*-.47)
+    rect(-30,-14,60,34,ivory,5);text('菓子',0,4,21,ink)
+   }else{
+    const gold=p.row===0
+    ball(0,5,53,ivory,gold?'#ffa920':'#e44129',gold?'#ab460b':'#8b1326')
+    oval(0,-10,42,29,'#fff0cc')
+    for(const k of [-1,1]){
+     oval(k*17,-10,8,9,ink);oval(k*15,-13,2,3,'white')
+     line(9*k,-22,27*k,-25,ink,4)
+     line(9*k,3,25*k,8,'#752334',3)
+     line(31*k,25,36*k,15,ivory,3)
+    }
+    text(gold?'福':'祭',0,32,23,ivory)
+   }
+   if(p.flash>t())ring(0,0,56,ivory,5)
+   c.restore()
+  }
+  function down(x,y){if(left&&t()>=lock)aim={x,y}}
+  function move(x,y){if(aim)aim={x,y}}
+  function up(){
+   if(!aim)return
+   const {x,y}=aim;aim=null
+   if(x<0||x>720||y<85||y>682)return
+   left--;lock=t()+.34;impact={x,y,start:t()}
+   let p=prizes.find(q=>{
+    const [a,b]=location(q)
+    return q.fall===null&&hypot(x-a,y-b)<56
+   })
+   if(!p){chain=0;pop(x,y,'はずれ',ivory);tone(190,.14,.05,90);return}
+   const [a,b]=location(p)
+   if(!p.tilt&&hypot(x-a,y-b)>(hard?29:39)){
+    p.tilt=x<a?-1:1;p.flash=t()+.23;chain=0
+    pop(a,b,'あと一回！',ivory);tone(312,.13,.08,163);return
+   }
+   p.dir=x<a?-1:1;p.fall=t();hits++;chain++;best=Math.max(chain,best)
+   const swept=prizes.every(q=>q.row!==p.row||q.fall!==null)
+   const score=[5,3,2][p.row]+Math.min(2,chain-1)+(swept?5:0)
+   award(score);pop(a,b,(swept?'一段制覇！':chain>1?chain+'連続 ':'獲得！')+' +'+score)
+   tone(490+chain*68,.25,.1,1230)
+  }
+  function draw(){
+   field('#832536','#220e24')
+   for(let j=0;j<3;j++){
+    const y=200+j*190
+    rect(17,y-88,686,161,'#39172bc4',10)
+    for(let k=0;k<15;k++)line(27+k*47,y-78,27+k*47,y+57,'#fff2ad10',3)
+    const glow=c.createLinearGradient(0,y-87,0,y+50)
+    glow.addColorStop(0,'#ffb34860');glow.addColorStop(1,'#ff944400')
+    rect(20,y-87,680,143,glow)
+    rect(14,y+52,692,37,'#6c2b1c',6);rect(14,y+52,692,9,'#e19a53',4)
+    rect(295,y+57,130,35,ivory,4);text(['福　5点','祭　3点','菓子 2点'][j],360,y+75,23,ink)
+   }
+   for(const p of prizes)if(p.fall===null||t()-p.fall<.6)prize(p,...location(p))
+   bar('残り '+left+' 回',chain+' 連続　'+hits+' 個獲得')
+   for(let j=0;j<8;j++)oval(178+52*j,715,14,14,j<left?amber:'#623343')
+   text('一段すべて落とすと ＋5 点',360,764,28,ivory)
+   if(aim){
+    ring(aim.x,aim.y,hard?29:39,ivory,4)
+    oval(aim.x,aim.y,5,5,ivory)
+   }
+   if(impact&&t()<lock)ring(impact.x,impact.y,9+170*(t()-impact.start),amber,4)
+   if(!left&&!done&&t()>lock+.32){done=true;finish()}
+  }
+  return {draw,down,move,up,cancel(){aim=null},result:()=>hits+'個獲得　最長 '+best+'連続'}
+ }
+ return ({16:shateki,12:toss,13:fishing,14:smart,15:stars})[id]()
 }

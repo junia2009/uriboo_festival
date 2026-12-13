@@ -2,7 +2,7 @@ import {arcade} from './arcade'
 const $=id=>document.getElementById(id),board=$('board'),c=board.getContext('2d')
 export let playing=false
 export const stamps=new Set()
-try{for(let n of JSON.parse(localStorage.uribooStamps||'[]'))if([0,1,2,4,12,13,14,15].includes(n))stamps.add(n)}catch{}
+try{for(let n of JSON.parse(localStorage.uribooStamps||'[]'))if([0,1,2,4,12,13,14,15,16].includes(n))stamps.add(n)}catch{}
 let audio,enabled=true
 export function tone(f,d,v,end=f){
  if(!enabled||!audio||document.hidden)return
@@ -33,8 +33,9 @@ let hard=false
 function table(){
  return arcade(id,{c,bg,rect,line,text,ring,oval,ball,pop,tone,finish,hard,get time(){return time},award(n){points+=n}})
 }
-const makers={0:pond,1:shave,2:drums,4:grill,12:table,13:table,14:table,15:table}
+const makers={0:pond,1:shave,2:drums,4:grill,12:table,13:table,14:table,15:table,16:table}
 const rules={
+ 16:'景品をタップ。押したまま動かして離してもOK。真ん中なら一発、端で傾いたら次の一回で落ちる！',
  12:'下に引き、左右で方向を調整。水色の輪が着地点。同じ棒は一度だけ。連続で入れると加点！',
  13:'風船を押さえて上の木枠へ運ぼう。急ぐと糸が切れる。金の輪は4点、ほかは1点。',
  14:'左右に動かし離すと玉が落ちる。落下中は画面の左右をタップして揺らせる。8点の位置は毎回変化。',
@@ -44,8 +45,8 @@ const rules={
  2:'輪で赤は左、青は右。PCは F・J。金の帯が来たら左右交互に連打！',
  4:'穴に流し、黄金色で返して取る。両面とも緑の目盛りで＋1点。焦げたら捨てよう。'
 }
-const normal={0:14,1:32,2:2300,4:13,12:13,13:20,14:22,15:79}
-const expert={0:25,1:51,2:3850,4:24,12:23,13:39,14:32,15:100}
+const normal={0:14,1:32,2:2300,4:13,12:13,13:20,14:22,15:79,16:22}
+const expert={0:25,1:51,2:3850,4:24,12:23,13:39,14:32,15:100,16:35}
 const goal=()=> (hard?expert:normal)[id]
 export function historyFor(n){
  const a=saved('yoiBest'+n,0),b=saved('yoiHard'+n,0)
@@ -90,7 +91,7 @@ function finish(){
  const rank=points>=goal()*1.35?'特級':won?(hard?'皆伝':'合格'):'あと'+(goal()-points)+'点'
  $score.textContent=rank+'　'+points+'点　'+(points>record?'新記録！':'最高 '+record+'点')
  $go.hidden=false;$go.textContent='再挑戦';$('mode').hidden=false
- $('rules').textContent=(won&&fresh?'祭り印 '+stamps.size+'/8　':'')+(game.result?.()||'')
+ $('rules').textContent=(won&&fresh?'祭り印 '+stamps.size+'/9　':'')+(game.result?.()||'')
 
 }
 function pond(){

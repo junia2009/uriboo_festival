@@ -1,9 +1,9 @@
 """Bake original stall lettering into the noren atlas with Pillow."""
 from PIL import Image,ImageDraw,ImageFont
 import os, math
-names=['金魚すくい','かき氷','太鼓遊び','りんご飴','たこ焼き','綿あめ','焼きもろこし','ラムネ','輪投げ','ヨーヨー釣り','スマートボール','花火合わせ']
-colors=['#a52621','#1b5880','#652856','#c02b28','#822719','#b14665','#9f4d18','#126560','#9f2515','#146378','#504481','#161944']
-im=Image.new('RGB',(1024,2160))
+names=['金魚すくい','かき氷','太鼓遊び','りんご飴','たこ焼き','綿あめ','焼きもろこし','ラムネ','輪投げ','ヨーヨー釣り','スマートボール','花火合わせ','射的']
+colors=['#a52621','#1b5880','#652856','#c02b28','#822719','#b14665','#9f4d18','#126560','#9f2515','#146378','#504481','#161944','#8d1c2c']
+im=Image.new('RGB',(1024,len(names)*180))
 d=ImageDraw.Draw(im,'RGBA')
 f=ImageFont.truetype(os.getenv('FESTIVAL_FONT','/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc'),124)
 for i,name in enumerate(names):

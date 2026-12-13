@@ -228,12 +228,14 @@ for(let s of [-1,1]){
  for(let j=0;j<6;j++)person(s*(1.05+(j%2)*.57),11-j*5.6,j%2?0:pi,true)
  for(let j=0;j<4;j++)person(s*2.12,6-j*6+rand(),s*pi/2)
 }
+stall(-1,17.38,16)
 for(let z of [-22,20]){
  let side=z<0?1:-1
  panel(texture(128,192,c=>{c.fillStyle='#ffe3a3';c.font='bold 72px serif';c.fillText('奉',28,80);c.fillText('納',28,164)}),0,5.02,z+side*.24,.71,1,side>0?0:pi)
 }
 for(let i=-4;i<=4;i++)glow(i,3.65,-29.43,2)
 for(let s of [-1,1])for(let z of [-26,-23,18]){
+ if(z===18&&s<0)continue
  glow(s*3.55,1.82,z,3);light(s*3.55,z,5,5)
 }
 const valleyScene=valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit,glow,flat})
@@ -282,7 +284,7 @@ function fireworks(dt){
   age=0
   const s=shells[shellNo++%shells.length]
   s.mesh.position.set(finale?sin(shellNo*2.4)*15:rand()*24-12,21+rand()*9,-45)
-  s.t=started?0:.81;s.radius=finale?6+rand()*5:7;s.shape=finale&&stamps.size===8&&shellNo%2===0?3:shellNo%3
+  s.t=started?0:.81;s.radius=finale?6+rand()*5:7;s.shape=finale&&stamps.size>=8&&shellNo%2===0?3:shellNo%3
   const color=new T.Color([0xffc455,0xff659c,0x65faff,0xab84ff,0xff8038][shellNo%5])
   for(let i=0;i<180;i++){
    const hue=i%6===0?new T.Color(0xffebbd):color
@@ -421,14 +423,14 @@ $('action').onclick=()=>{
  }
  if(near.id===8){
   yaw=0;pitch=player.z>30?.118:.66;manual=true;age=10
-  if(stamps.size>=4)finale=stamps.size===8?36:18
+  if(stamps.size>=4)finale=stamps.size>=8?36:18
   tone(980,1.5,.07);return
  }
  openStall(near.id,names[near.id],()=>{keys.clear();if(stamps.size>=4)age=5})
 }
-Object.assign(names,{12:'輪投げ',13:'ヨーヨー釣り',14:'スマートボール',15:'花火合わせ'})
+Object.assign(names,{16:'射的',12:'輪投げ',13:'ヨーヨー釣り',14:'スマートボール',15:'花火合わせ'})
 const calls=['餌で集めて、一気にすくおう','三杯、きれいに仕上げてね','太鼓の音に合わせておいで','ぱりっと、ひと口どうぞ','焼きたてが一番だよ','ふわふわ、できたてだよ','醤油の焦げたいい匂い','冷えてるよ、一本どうぞ']
-Object.assign(calls,{12:'動く的を狙って七投勝負',13:'紙ひもが切れないようにね',14:'真ん中に落ちたら八点だよ',15:'四角くつないで一斉開花'})
+Object.assign(calls,{16:'金のだるまは五点だよ',12:'動く的を狙って七投勝負',13:'紙ひもが切れないようにね',14:'真ん中に落ちたら八点だよ',15:'四角くつないで一斉開花'})
 let lastText=''
 const book=$('book')
 $('place').onclick=()=>{
@@ -441,7 +443,7 @@ $('place').onclick=()=>{
   if(done)line.className='collected'
   $('list').appendChild(line);return line
  }
- for(const id of [12,13,14,15,0,1,2,4,3,5,6,7]){
+ for(const id of [16,12,13,14,15,0,1,2,4,3,5,6,7]){
   const best=stalls.filter(s=>s.id===id).sort((a,b)=>Math.abs(a.z-p.z)-Math.abs(b.z-p.z))[0]
   const z=best.z-p.z
   const done=stamps.has(id)||snacks.has(id)
@@ -512,10 +514,10 @@ function walk(dt){
   if(loc==='表参道')notice('行きたい屋台の方を向くと、店に入れます。')
  }
  $('where').textContent=loc
- $('count').textContent='祭り帳　'+stamps.size+' / 8'
+ $('count').textContent='祭り帳　'+stamps.size+' / 9'
  $('action').hidden=!near
  if(near){
-  let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size===8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
+  let label=near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size>=8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
   const call=calls[near.id]||''
   if($('action').dataset.call!==call)$('action').dataset.call=call
   if($('action').textContent!==label)$('action').textContent=label
@@ -624,7 +626,7 @@ world.add(plaque)
 // Each linked Blender mesh is drawn once for all of its placements.
 async function loadTown(){
  $('progress').value=18
- const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=6',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=7',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
  const groups=new Map()
  scene.updateMatrixWorld(true)
  scene.traverse(node=>{

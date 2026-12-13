@@ -111,12 +111,12 @@ for m in [verm,indigo,jade]:
   for k in [-1,1]:beam(rope,(-1.375,.25,j*.31),(-1.375,.34,j*.31+k*.15),.011)
  covers.append(finish('Curtain'))
 signs=[]
-for i in range(12):
+for i in range(13):
  for j in range(32):
   pts=[];uv=[]
   for u,v in [(j/32,0),((j+1)/32,0),((j+1)/32,1),(j/32,1)]:
    pts.append((-1.5-.022*sin(u*50),2.08+v*.76+.018*cos(8*pi*u),u*4.55-2.275))
-   uv.append((u,1-(i+.998-.996*v)/12))
+   uv.append((u,1-(i+.998-.996*v)/13))
   add(noren,pts,[(0,1,2,3)],uv)
  signs.append(finish('Noren_'+str(i)))
 for s,ids in [(-1,[0,4,2,5,7,8]),(1,[3,1,6,9,10,11])]:
@@ -196,7 +196,7 @@ for s in [-1,1]:
 lathe(stone,0,2.11,0,[(0,.82),(.08,.78),(.31,.26),(.42,.15),(.54,.19),(.76,.01)],4)
 toro=finish('Ishidoro')
 for s in [-1,1]:
- for z in (-26,-23,18):place(toro,temple,s*3.55,0,z,pi/4)
+ for z in ([-26,-23,18] if s>0 else [-26,-23]):place(toro,temple,s*3.55,0,z,pi/4)
 box(slate,0,-.09,0,15,.18,72)
 place(finish('StonePath'),road,0,0,-5)
 for s in [-1,1]:

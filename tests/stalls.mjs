@@ -16,12 +16,21 @@ function tick(n){
 }
 function pointer(type,x,y){board['onpointer'+type]({type:'pointer'+type,pointerId:1,clientX:x,clientY:y})}
 const down=(x,y)=>pointer('down',x,y),move=(x,y)=>pointer('move',x,y),up=()=>pointer('up',0,0)
-for(const hard of [false,true])for(const id of [0,1,2,4,12,13,14,15]){
+for(const hard of [false,true])for(const id of [0,1,2,4,12,13,14,15,16]){
  env.shop.openStall(id,'屋台',()=>{})
  if(hard)node('mode').onclick()
  node('go').onclick();tick(2)
  assert.equal(node('go').hidden,true)
- if(id===12){
+ if(id===16){
+  down(12,12);up();tick(1)
+  for(let j=0;j<8;j++){
+   const row=Math.floor(j/4)
+   const x=120+160*(j%4)+Math.sin((.12+.48*j)*[2.05,1.42][row]*(hard?1.58:1)+row*2)*[62,43][row]
+   down(360,600);move(x,200+190*row);up();tick(12)
+  }
+  tick(9)
+  assert(node('score').textContent.includes('55点'))
+ }else if(id===12){
   for(let j=0;j<7;j++){
    const row=2-Math.floor(j/3),x=144+j%3*216+Math.sin((.08+.84*j+.64)*(hard?2.15:1.35)+row*2)*(row===0?76:hard?51:row===1?41:0)
    down(300,300);move(300+(360-x)/1.95,300+(710-184-149*row)/2.65);up();tick(21)

@@ -129,10 +129,10 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 <canvas id="view"></canvas>
 <div id="intro">
  <div class="heading"><small>うりぼう神社　夏季例大祭</small><h1>宵祭り</h1><div class="roman">Y O I M A T S U R I</div></div>
- <div id="entry"><button disabled id="start">灯りをともしています</button><button id="challenge" disabled>灯送りに挑戦</button><button id="arcades" disabled>屋台で遊ぶ　八種</button></div>
+ <div id="entry"><button disabled id="start">灯りをともしています</button><button id="challenge" disabled>灯送りに挑戦</button><button id="arcades" disabled>屋台で遊ぶ　九種</button></div>
 </div>
 <div id="hud" hidden>
- <button id="place"><span id="where">月見台</span><br><span id="count">祭り帳　0 / 8</span></button>
+ <button id="place"><span id="where">月見台</span><br><span id="count">祭り帳　0 / 9</span></button>
  <div id="tools"><button id="north" aria-label="神社を向く">北 ↑</button><button id="lens">主観</button><button id="sound">音　入</button></div>
  <button id="scenic" aria-label="画面表示を切り替える"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9V4H9M15 4H21V9M3 15V20H9M15 20H21V15"/><circle cx="12" cy="12" r="4"/></svg></button><button id="clock" title="空の時間を切り替える" aria-label="時間帯を切り替える">夜へ</button>
  <button id="take" aria-label="写真を撮る"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
@@ -158,4 +158,4 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 <div id="loading"><svg viewBox="0 0 92 116" width="83" height="105" fill="none" stroke="#ffbb78" stroke-width="2"><path d="M46 0v21M29 21h34M29 97h34M46 97v19"/><rect x="16" y="23" width="60" height="72" rx="27" fill="#b53c2c"/><path d="M20 40h52M16 50h60M16 60h60M16 70h60M20 80h52"/><circle cx="46" cy="59" r="20" fill="#ffd794"/><text x="46" y="68" text-anchor="middle" font-size="25" stroke="none" fill="#9c2f24">祭</text></svg><p>灯りをともしています</p><progress id="progress" max="100" value="6"></progress></div>
 <dialog id="book"><h2>祭り帳</h2><p>店を選ぶと、その屋台から始められます。<br>上級をクリアすると「皆伝」が付きます。</p><div id="list"></div><p>祭り印4つで境内の大花火、8つで倍の長さの花火大会。記録はこのブラウザに残ります。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
 <div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">店を出る</button> <button id="mode">上級に挑戦</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=6";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=7";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>

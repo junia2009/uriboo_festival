@@ -169,3 +169,23 @@ for j in range(-4,5):
   orb(palette[(j+i)%5],x,.263,z,.19,.19)
   lathe(brass,x,.444,z,[(0,.046),(.084,.046)])
 one(11,'Hanabi')
+# Prize shelf just inside the southern torii, west of the approach.
+for obj in [frame,covers[0],signs[12]]:place(obj,shops,-4.08,0,17.38,pi)
+for k in [-1,1]:
+ place(lamps[1],fest,-2.54,1.87,17.38+1.99*k,0,1.1)
+ box(honey,-.78,.54,k*1.74,.067,1.08,.075)
+for j in range(3):
+ y=.045+j*.35
+ box(black,-.78,y,0,.47,.049,3.52)
+ box(brass,-1.017,y,0,.009,.027,3.52)
+ for i in range(-3,4):
+  z=i*.49
+  if (i+j)%2:
+   box(glass if j==1 else red,-.78,y+.15,z,.18,.244,.22)
+   box(cream,-.78,y+.15,z,.19,.048,.221)
+   box(white,-.78,y+.15,z,.19,.25,.024)
+  else:
+   orb(gold if j==2 else sugar,-.78,y+.156,z,.138,.149)
+   orb(white,-.889,y+.187,z,.038,.066)
+   for k in [-1,1]:orb(black,-.921,y+.199,z+.032*k,.01,.012,6)
+place(finish('Shateki'),goods,-4.08,.976,17.38,pi)
