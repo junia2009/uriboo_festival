@@ -1,6 +1,6 @@
 import * as T from 'three'
 const {sin,cos,PI}=Math
-export function traveler(world,texture,shadow){
+export function traveler(world,texture,shadow,faces){
  const root=new T.Group(),body=new T.Group(),head=new T.Group(),feet=[],sleeves=[]
  root.add(body);body.add(head);head.position.y=1.53;world.add(root)
  const fabric=texture(512,512,c=>{
@@ -57,19 +57,22 @@ export function traveler(world,texture,shadow){
  }
  ball(body,gold,0,1.013,.239,.06,.06,.042)
  ball(body,skin,0,1.408,0,.076,.111,.079)
- ball(head,skin,0,0,0,.144,.175,.154)
- ball(head,hair,0,.065,.035,.165,.181,.166)
- for(let i=-5;i<=5;i++){
-  ball(head,i%2?0x2a1a2d:hair,i*.024,.07,.098-.003*i*i,.052,.149,.106).rotation.z=-i*.093
-  ball(head,hair,i*.026,.108,-.084,.036,.075,.058).rotation.z=-.35
- }
+ const portrait=new T.Group()
+ head.add(portrait);portrait.rotation.y=PI
+ const skinMat=faces.faces[0].clone()
+ skinMat.color.setHex(skin)
+ part(portrait,faces.face,skinMat,0,0,0,1.12,1.1,1.08)
+ const locks=faces.hairMat.clone();locks.color.setHex(0x352235)
+ part(portrait,faces.hairGeo[0],locks,0,0,0,1.13,1.13,1.13)
  for(let k of [-1,1]){
-  ball(head,0x302039,k*.059,-.008,-.145,.012,.019,.008)
-  ball(head,0xf18a7e,k*.079,-.04,-.125,.025,.011,.012)
-  ball(head,hair,k*.135,.008,-.054,.032,.129,.052)
+  ball(head,skin,k*.128,-.02,0,.022,.038,.024)
+  ball(head,gold,k*.135,-.059,0,.009,.016,.009)
  }
- ball(head,hair,0,.206,.116,.124,.104,.133)
- for(let i=0;i<7;i++)ball(head,0x321d30,.097*cos(i*.9),.217,.113+.097*sin(i*.9),.045,.082,.044)
+ part(head,orb,locks,0,.176,.106,.119,.098,.113)
+ for(let i=0;i<10;i++){
+  const curl=part(head,orb,locks,.082*cos(i*.628),.188+.044*sin(i*.628),.155,.032,.059,.072)
+  curl.rotation.z=i*.628
+ }
  part(head,box,gold,-.056,.158,.172,.41,.012,.014).rotation.z=.21
  for(let i=0;i<3;i++){
   let x=-.124+i*.052,y=.144-i*.036

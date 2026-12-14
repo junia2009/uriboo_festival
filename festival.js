@@ -1,3 +1,6 @@
+import {koi} from './koi'
+import {market,replaced} from './market'
+import {portraits,fabrics,lapel} from './portraits'
 import {cinema} from './cinema'
 import {rain,patina} from './rain'
 import {prepare,listen,step,resolve,thunder} from './acoustics'
@@ -99,17 +102,22 @@ const shadow=new T.MeshBasicMaterial({map:texture(64,64,c=>{
  g.addColorStop(0,'#0b0614ee');g.addColorStop(.55,'#10081277');g.addColorStop(1,'#16091300')
  c.fillStyle=g;c.fillRect(0,0,64,64)
 }),transparent:true,depthWrite:false})
-const foam=[],swimmers=[],locals=[]
-const silk=new T.MeshLambertMaterial({map:texture(256,256,c=>{
- c.fillStyle='#e9deda';c.fillRect(0,0,256,256)
- for(let i=0;i<12;i++){
-  let x=22+i%4*60,y=40+Math.floor(i/4)*82+i%2*27
-  for(let j=0;j<5;j++){
-   let a=j*pi*.4;c.fillStyle='#9a91a5';c.beginPath();c.ellipse(x+13*sin(a),y+13*cos(a),8,14,-a,0,7);c.fill()
-  }
-  c.fillStyle='#fff';c.fillRect(x-3,y-3,6,6)
+const foam=[],locals=[],goldfish=koi(world,true)
+const faces=portraits(texture),cloth=fabrics(texture)
+const lapels=lapel(),trim=new T.MeshLambertMaterial({side:T.DoubleSide,map:texture(64,256,c=>{
+ c.fillStyle='#343044';c.fillRect(0,0,64,256)
+ c.fillStyle='#fff5d5';c.fillRect(0,0,14,256);c.fillRect(55,0,3,256)
+ c.fillStyle='#dbac63';for(let j=0;j<256;j+=14)c.fillRect(20,j,2,7)
+})})
+const band=new T.MeshLambertMaterial({map:texture(512,64,c=>{
+ c.fillStyle='#fff3d2';c.fillRect(0,0,512,64)
+ c.fillStyle='#302d56'
+ for(let x=0;x<512;x+=12)for(let y=6;y<64;y+=12){
+  c.beginPath();c.arc(x+(y%24===6?5:0),y,2.7,0,7);c.fill()
  }
 })})
+const bandShape=new T.CylinderGeometry(.143,.143,.035,40,1,true)
+const finger=new T.SphereGeometry(1,8,6)
 function garment(profile){
  const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32)
  const p=g.attributes.position
@@ -127,32 +135,42 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  const p=new T.Group()
  world.add(p);parent=p;p.position.set(x,0,z);p.rotation.y=angle
  shape(flat,shadow,0xffffff,0,.025,0,1.06,1.26,1,-pi/2)
- const fabric=carry?0x1c3765:vendor?0x28344a:[0x345681,0x642754,0x33635e,0xb34257,0x40314e,0xc18d7d][Math.floor(rand()*6)]
+ const fabric=carry?0x1c3765:vendor?[0x294d69,0x742831,0x224a4b,0x393354,0x2b435c][locals.length%5]:[0x345681,0x642754,0x33635e,0xb34257,0x40314e,0xc18d7d][Math.floor(rand()*6)]
  const obi=vendor?0xeee0bb:rand()>.5?0xea9632:0xb32e2c
- const skin=rand()>.5?0xf5ba90:0xd59572,hair=rand()>.5?0x201523:0x36202a
+ const skin=rand()>.5?0xf5ba90:0xd59572,hair=rand()>.5?0x251a22:0x4d3026
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);parent=g;return g}
+ const style=locals.length, silk=cloth[style%3===2?3:style%3]
  const body=group(0,0,0),arms=[],legs=[]
- shape(robe,vendor||carry?matte:silk,fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
+ shape(robe,vendor||carry?cloth[3]:silk,fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
  for(let k of [-1,1]){
-  shape(cube,matte,0xffedcd,k*.037,1.267,.121,.029,.287,.018,0,0,k*.55)
-  shape(cube,matte,fabric,k*.047,1.243,.135,.032,.262,.017,0,0,k*.55)
+  shape(lapels,trim,0xffffff,0,0,k===1?.008:0,k,1,1)
  }
- shape(rod,matte,obi,0,.999,0,.199,.191,.146)
- shape(rod,matte,0xf5cd84,0,.997,0,.201,.018,.149)
+ shape(rod,cloth[2],obi,0,.999,0,.211,.198,.155)
+ for(let y of [.909,1.087])shape(rod,matte,0xffcf87,0,y,0,.212,.006,.157)
+ shape(rod,matte,0xf5cd84,0,.997,0,.214,.014,.161)
+ ball(0xfbc577,0,.997,.163,.032,.019,.012)
  if(carry){
   shape(rod,matte,0xffffff,0,1,.01,.207,.12,.152)
   shape(rod,matte,0xb22924,0,1,.01,.21,.045,.155)
- }else if(!vendor)for(let k of [-1,1])ball(obi,k*.074,1,-.168,.105,.091,.073)
+ }else if(!vendor){
+  for(let k of [-1,1]){
+   shape(round,cloth[2],obi,k*.082,1.022,-.176,.112,.088,.061,.14,0,k*.39)
+   shape(sleeve,cloth[2],obi,k*.062,.99,-.189,.82,.49,.32,.13,0,k*.21)
+  }
+  ball(0xffb04e,0,1,-.205,.051,.055,.046)
+ }
  else box(0xebe1cd,0,.822,.143,.326,.41,.021)
  for(let k of [-1,1]){
-  arms.push(group(.196*k,1.339,0))
+  arms.push(group(.177*k,1.319,0))
   if(carry){
    shape(sleeve,matte,fabric,0,0,0,1,.61,1.18,-.97,0,.024*k)
    pole(0xf8ebe0,0,-.02,.258,.047,.25,.146)
    ball(skin,0,.107,.283,.055,.059,.05)
   }else{
-   shape(sleeve,vendor?matte:silk,fabric,0,0,0,1,1,1.29,0,0,.084*k)
-   ball(skin,k*.038,-.478,.05,.044,.083,.046)
+   shape(sleeve,vendor?cloth[3]:silk,fabric,0,0,0,1,1,1.29,0,0,.084*k)
+   ball(skin,k*.038,-.476,.036,.036,.054,.044)
+   for(let j=0;j<4;j++)shape(finger,matte,skin,k*.039,-.519,.009+j*.017,.012,.036-.004*Math.abs(j-1),.01,-.16,0,-k*.14)
+   shape(finger,matte,skin,k*.018,-.479,.076,.014,.034,.014,-.61,0,.35*k)
    if(!vendor&&k===1&&locals.length%3===1){
     pole(0xc18d52,.04,-.44,.11,.012,.18)
     ball(0xffe9c4,.04,-.277,.11,.128,.127,.015)
@@ -170,23 +188,24 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  }
  const head=group(0,1.544,0)
  pole(skin,0,-.132,0,.069,.125)
- ball(skin,0,0,0,.119,.154,.126)
- ball(hair,0,.058,-.04,.136,.132,.131)
- ball(hair,0,.102,.048,.117,.066,.078)
+ const cut=carry||vendor&&style%3!==0?1:(style%4===0?2:0)
+ const breadth=.93+.047*(style%4)
+ shape(faces.face,faces.faces[cut===1?1:0],skin,0,0,0,breadth,1,1)
+ shape(faces.hairGeo[cut],faces.hairMat,hair,0,0,0,breadth,1,1)
  for(let k of [-1,1]){
-  ball(hair,k*.103,.056,.048,.028,.087,.052)
-  ball(skin,k*.116,-.01,0,.022,.037,.025)
-  ball(0x311c21,k*.048,-.008,.116,.012,.009,.008)
-  ball(hair,k*.048,.02,.116,.023,.004,.005)
-  ball(0xe4866a,k*.066,-.036,.102,.022,.009,.008)
+  ball(skin,k*.114*breadth,-.015,.001,.019,.034,.022)
+  ball(0xb76a54,k*.122*breadth,-.015,.016,.01,.022,.008)
+  if(cut!==1)ball(0xffda9f,k*.121*breadth,-.052,.014,.008,.012,.008)
  }
- ball(skin,0,-.036,.124,.012,.017,.014);ball(0x983a3c,0,-.073,.112,.021,.004,.005)
- if(vendor||carry)shape(rod,matte,0xfff5d6,0,.073,.004,.137,.041,.145)
- else if(rand()<.64){
-  ball(hair,0,.153,-.107,.08,.079,.083)
-  for(let i=0;i<5;i++)ball(0xff8464,.12,.101+.028*sin(i*1.256),.03+.028*cos(i*1.256),.017,.018,.018)
+ if(carry||vendor&&cut===1){
+  shape(bandShape,band,0xffffff,0,.069,-.013,breadth,1,1.173,.06,0,.038)
+  for(let j of [-1,1])shape(sleeve,band,0xffffff,.062,.064,-.169,.197,.38,.08,.21,0,j*.46)
+ }else if(cut===0){
+  shape(round,faces.hairMat,hair,0,.144,-.107,.084,.076,.094)
+  for(let i=0;i<6;i++)ball(0xff8464,.12,.101+.027*sin(i*1.047),.03+.027*cos(i*1.047),.017,.018,.018)
+  ball(0xfac845,.137,.101,.03,.012,.012,.012)
  }
- p.scale.setScalar(vendor?1.013:.88+rand()*.14)
+ p.scale.setScalar(vendor?.966+.023*(style%5):.88+rand()*.14)
  if(carry)p.scale.setScalar(1)
  const actor={carry,p,body,head,arms,legs,vendor,walk,pause:0,visit:0,speed:.58+.29*rand(),dir:cos(angle),start:x,seed:rand()*12}
  locals.push(actor);if(walk)people.push(actor)
@@ -231,22 +250,28 @@ function streetLife(t,dt){
    if(Math.hypot(p.position.x-eye.position.x-dx*u,p.position.z-eye.position.z-dz*u)<.59)p.visible=false
   }
   const facing=vendor&&Math.abs(p.position.z-player.z)<2.45
-  head.rotation.y=facing?Math.atan((player.z-p.position.z)/p.position.x):.25*sin(t*.76+seed)
-  head.rotation.x=vendor&&!facing?.28+.08*sin(3*t+seed):.055*sin(t*2+seed)
+  head.rotation.y=facing?Math.atan((player.z-p.position.z)/(p.position.x-player.x)):.25*sin(t*.76+seed)
+  head.rotation.x=vendor&&!facing?.23+.06*sin(3*t+seed):.043*sin(t*2+seed)
+  if(!walk)body.position.y=.005*sin(t*2+seed)
+  body.rotation.z=.014*sin(t*1.7+seed)
+  if(vendor){
+   body.rotation.y=.13*sin(t*1.5+seed)
+   for(let j=0;j<2;j++){
+    arms[j].rotation.z=(j?-.16:.16)*(.74+.4*cos(t*2+seed))
+    arms[j].position.z=(j?1:-1)*.033*sin(1.6*t+seed)
+   }
+  }
   head.position.y=1.544+body.position.y
-  arms[0].rotation.x=vendor?-.94+.31*sin(t*3+seed):walk?stride*.29:-.41
-  arms[1].rotation.x=vendor?-.86+.19*cos(t*3+seed):walk?-stride*.29:-.52
+  arms[0].rotation.x=vendor?-1.05+.26*sin(t*1.76+seed):walk?stride*.29:-.41
+  arms[1].rotation.x=vendor?-1.01+.17*cos(t*1.76+seed):walk?-stride*.29:-.52
  }
  for(let {sprite,x,z,k} of foam){
   let a=(t*.63+k*.317)%1
   sprite.position.set(x+.116*sin(t*2+k),1.17+.81*a,z+.15*cos(t+k))
-  sprite.scale.set(.2+.43*a,.21+.55*a,1);sprite.material.opacity=.28*sin(pi*a)
+  sprite.scale.set(.082+.22*a,.16+.46*a,1);sprite.material.opacity=.109*sin(pi*a)
  }
- for(let {p,x,z,k} of swimmers){
-  const a=t*.62+k
-  p.position.set(x+.31*sin(2*a),1.155,z+1.24*sin(a))
-  p.rotation.y=Math.atan2(-1.24*cos(a),.62*cos(a*2))+.09*sin(11*a)
- }
+ goldfish(t)
+
 }
 function stall(s,z,id){
  stalls.push({s,z,id})
@@ -258,15 +283,6 @@ function stall(s,z,id){
  shape(flat,shadow,0xffffff,s*2.95,.02,z,1.9,6,1,-pi/2)
  light(s*2.9,z,6.5,6)
  person(s*4.47,z,-s*pi/2,false,true)
- if(id===0)for(let j=0;j<12;j++){
-  const p=new T.Group();world.add(p);parent=p
-  const col=j===0?0xffbd29:j%4?0xfa3817:0x242330
-  ball(col,0,0,0,.069,.029,.032,lit)
-  for(let k of [-1,1])shape(round,lit,col,-.081,0,k*.012,.038,.009,.017,0,.53*k)
-  ball(0xffd9ba,.024,.022,0,.016,.011,.017,lit)
-  swimmers.push({p,x:s*3.22,z,k:j*2.39})
-  parent=world
- }
  if(id===4||id===6)for(let k=0;k<14;k++){
   let sprite=new T.Sprite(vapor.clone());world.add(sprite)
   foam.push({sprite,k,x:3.2*s,z:z+(rand()-.5)*2})
@@ -280,6 +296,7 @@ for(let s of [-1,1]){
  for(let j=0;j<4;j++)person(s*2.12,6-j*6+rand(),s*pi/2)
 }
 stall(-1,17.38,16)
+const displayGoods=market(world,stalls,texture,shadow)
 for(let z of [-22,20]){
  let side=z<0?1:-1
  panel(texture(128,192,c=>{c.fillStyle='#ffe3a3';c.font='bold 72px serif';c.fillText('奉',28,80);c.fillText('納',28,164)}),0,5.02,z+side*.24,.71,1,side>0?0:pi)
@@ -348,26 +365,36 @@ for(let {g,m,parent,list} of batches.values()){
  for(let [matrix,col] of list)out.push({matrix,col,parent})
 }
 batches.clear()
-const motion=[],transform=new T.Matrix4(),hiddenMatrix=new T.Matrix4().makeScale(0,0,0)
+const motion=[],transform=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),1.63),frustum=new T.Frustum()
 for(let {g,m,instances} of poses.values()){
  const mesh=new T.InstancedMesh(g,m,instances.length)
  if(m.isMeshLambertMaterial)mesh.receiveShadow=true
  if(instances[0].parent!==world&&!m.transparent)mesh.layers.enable(3)
  instances.forEach(({matrix,col},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,col)})
  if(instances[0].parent!==world){
-  motion.push({mesh,instances});mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  motion.push({mesh,instances});mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.instanceColor.setUsage(T.DynamicDrawUsage)
  }
  world.add(mesh)
 }
 function animateBatches(){
- for(const {p} of locals)p.updateMatrixWorld()
- for(const {p} of swimmers)p.updateMatrixWorld()
+ // Compact animated batches so hidden actors incur no vertex cost.
+ frustum.setFromProjectionMatrix(transform.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+ for(const {p} of locals){
+  bounds.center.copy(p.position);bounds.center.y+=.86
+  p.userData.draw=p.visible&&frustum.intersectsSphere(bounds)
+  if(p.userData.draw)p.updateMatrixWorld()
+ }
  for(const {mesh,instances} of motion){
-  instances.forEach(({matrix,parent},i)=>{
-   const visible=parent.visible&&parent.parent.visible
-   mesh.setMatrixAt(i,visible?transform.multiplyMatrices(parent.matrixWorld,matrix):hiddenMatrix)
-  })
+  let count=0
+  for(const {matrix,parent,col} of instances){
+   const actor=parent.parent===world?parent:parent.parent
+   if(!actor.userData.draw||!parent.visible)continue
+   mesh.setMatrixAt(count,transform.multiplyMatrices(parent.matrixWorld,matrix))
+   mesh.setColorAt(count++,col)
+  }
+  mesh.count=count
   mesh.instanceMatrix.needsUpdate=true
+  mesh.instanceColor.needsUpdate=true
  }
 }
 // Overlapping shells leave a short fading trail behind each spark.
@@ -439,7 +466,7 @@ function fireworks(dt){
   s.geo.attributes.position.needsUpdate=true
  }
 }
-const travelerModel=traveler(world,texture,shadow)
+const travelerModel=traveler(world,texture,shadow,faces)
 const player=travelerModel.root.position
 player.set(0,12,50.61)
 let started=false,yaw=0,pitch=-.207,bob=0,mx=0,my=0,look=null,stick=null,near=null
@@ -745,6 +772,11 @@ function frame(now){
  if(viewing)lamp.position.set(mikoshi.position.x+1,8.4,36.38)
  else if(touring)lamp.position.set(eye.position.x,eye.position.y+1.1,eye.position.z-.8)
  else lamp.position.set(player.x,player.y+2.39,player.z-.9)
+ displayGoods(eye)
+ const side=eye.position.x<0?-1:1
+ const stallZ=side<0&&eye.position.z>14.7?17.38:Math.round(eye.position.z/6)*6
+ counterLight.position.set(side*3.34,2.25,stallZ)
+ counterLight.intensity=stallZ>=-18&&stallZ<=17.38?3.8*(1-T.MathUtils.smoothstep(Math.abs(stallZ-eye.position.z),1.54,2.67))*T.MathUtils.smoothstep(Math.abs(eye.position.x),.26,1.6):0
  animateBatches();fireworks(dt)
  wetStreet(renderer,eye,now/1000)
  valleyScene.river.reflect(renderer,eye)
@@ -810,6 +842,8 @@ function surface(geo,src,m,name){
   geo.setAttribute('color',new T.Float32BufferAttribute(arr,3));m.vertexColors=true
  }
 }
+const counterLight=new T.PointLight(0xffdeb1,0,4,1.8)
+world.add(counterLight)
 const lamp=new T.PointLight(0xff9248,3.85,5.9,1.6)
 world.add(lamp)
 const wish=texture(512,300,()=>{})
@@ -843,6 +877,7 @@ async function loadTown(){
  scene.traverse(node=>{
   if(!node.isMesh)return
   const geo=node.geometry,src=node.material
+  if(replaced(node.name)||node.name.startsWith("Kingyo_Minamo"))return
   if(!groups.has(geo)){
    const light=src.emissiveIntensity
    const m=new T.MeshLambertMaterial({color:src.color,map:src.map,side:src.side,
