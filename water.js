@@ -117,7 +117,7 @@ export function riverSurface(world,texture,clock,dusk){
    color=mix(color,vec3(.005,.033,.042),smoothstep(2.,10.,length(ray))*.88);
    color*=1.-.71*dusk;
    float d=distance(entry,boat.xz);
-   color+=vec3(.49,.16,.032)*exp(-2.05*d)*(.46+stones);
+   color+=vec3(.49,.16,.032)*exp(-4.9*d)*(.46+stones);
    gl_FragColor=vec4(color,1.);
    #include <colorspace_fragment>
   }`
@@ -137,8 +137,8 @@ export function riverSurface(world,texture,clock,dusk){
     vec2 q=p.xz-boat.xz;
     float d=length(q);
     float wake=length(vec2(min(q.x,0.),q.y))-.24*max(q.x,0.);
-    float arc=sin(34.*wake-clock*4.)*exp(-abs(wake)*3.8-d*.63);
-    n+=q/max(.05,d)*(.32*arc+.16*sin(d*25.-clock*3.)*exp(-d*1.28));
+    float arc=sin(55.*wake-clock*5.)*exp(-abs(wake)*8.-d*1.65);
+    n+=q/max(.05,d)*(.19*arc+.085*sin(d*39.-clock*3.)*exp(-d*2.9));
     vec3 N=normalize(vec3(n.x*.15,1.,n.y*.18));
     float facing=clamp(dot(normalize(N),v),.0,1.);
     float fresnel=.064+.936*pow(1.-facing,3.8);
@@ -154,7 +154,7 @@ export function riverSurface(world,texture,clock,dusk){
     float reflection=mix(fresnel,1.,.49*bright);
     float alpha=reflection+(1.-reflection)*scatter;
     vec3 radiance=reflected*reflection+tint*(1.-reflection)*scatter;
-    radiance+=vec3(.31,.096,.016)*exp(-2.55*d);
+    radiance+=vec3(.31,.096,.016)*exp(-6.5*d);
     radiance+=vec3(.25,.094,.012)*bright*bright*reflection;
     gl_FragColor=vec4(radiance/max(.001,alpha),alpha);
     #include <colorspace_fragment>
