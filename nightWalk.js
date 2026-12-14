@@ -1,28 +1,9 @@
+import {pondSurface} from './water'
 import * as T from 'three'
 import {bend} from './route'
 const {sin,cos,PI,hypot}=Math
 export function nightWalk(world,texture,glow,tone){
- const pool=new T.Mesh(new T.CircleGeometry(1,90),new T.ShaderMaterial({
-  uniforms:{time:{value:0},wave:{value:12}},
-  vertexShader:`varying vec2 v;void main(){
-    v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }`,
-  fragmentShader:`varying vec2 v;uniform float time,wave;
-   void main(){
-    vec2 p=v*vec2(4.,3.);
-    float r=length(p);
-    float w=sin(p.y*55.+time+sin(p.x*8.+time))*.048+sin(p.y*93.+p.x*17.-time*2.)*.017;
-    float pulse=exp(-abs(r-wave)*3.);
-    w+=.11*sin(24.*(r-wave))*pulse;
-    float streak=exp(-abs(p.x+4.*w)*2.8);
-    vec3 col=vec3(.012,.047,.069)+vec3(.24,.55,.51)*(streak*(.23+3.*w)+.12*pulse);
-    col+=vec3(.22,.49,.39)*pulse*max(.0,sin(r*24.-wave*24.));
-    col*=1.-smoothstep(.78,1.1,length(v))*.85;
-    gl_FragColor=vec4(col,1.);
-    #include <colorspace_fragment>
-   }`
- }))
- pool.rotation.x=-PI/2;pool.scale.set(4.08,3.11,1);pool.position.set(0,12.025,77.86);world.add(pool)
+ const pool=pondSurface(world)
  const halo=texture(64,64,c=>{
   const g=c.createRadialGradient(32,32,0,32,32,32)
   for(const [p,col] of [[0,'#ffffde'],[.09,'#ffffa8'],[.22,'#caff7380'],[1,'#99ff5000']])g.addColorStop(p,col)
@@ -31,7 +12,7 @@ export function nightWalk(world,texture,glow,tone){
  const geo=new T.BufferGeometry(),xyz=new Float32Array(156*3)
  geo.setAttribute('position',new T.BufferAttribute(xyz,3))
  const lights=new T.Points(geo,new T.PointsMaterial({map:halo,transparent:true,size:.235,blending:T.AdditiveBlending,depthWrite:false}))
- lights.frustumCulled=false;world.add(lights)
+ lights.layers.enable(2);lights.frustumCulled=false;world.add(lights)
  const gates=[61,67.2,73.4],notes=[1175,1397,1760]
  const temp=new T.Object3D(),count=27
  function batch(geometry,material){
@@ -54,6 +35,7 @@ export function nightWalk(world,texture,glow,tone){
   struck[j]=elapsed
  }
  return {
+  reflect:pool.reflect,
   call(){if(wave>3){wave=0;echo=0;chime(2)}},
   follow(eye,p){
    if(wave>=8||p.z<72.1)return false
@@ -69,7 +51,7 @@ export function nightWalk(world,texture,glow,tone){
    if(p.z<49){prev=p.z;return}
    wave+=dt
    if(wave<3&&p.z>71&&wave>.41*(echo+1)&&echo<4)chime([1,0,1,2][echo++])
-   pool.material.uniforms.time.value=t;pool.material.uniforms.wave.value=wave
+   pool.tick(t,wave,night)
    for(let j=0;j<3;j++){
     if(Math.abs(p.z-prev)<1&&(prev<gates[j])!==(p.z<gates[j])&&t-struck[j]>.54)chime(j)
     const gust=.19+.47*Math.exp(-1.7*(t-struck[j]))

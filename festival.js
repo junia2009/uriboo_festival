@@ -681,7 +681,10 @@ function frame(now){
  streetLife(now/1000,dt)
  if(viewing)lamp.position.set(mikoshi.position.x+1,8.4,36.38)
  else lamp.position.set(player.x,player.y+2.39,player.z-.9)
- animateBatches();fireworks(dt);drawScene(world,eye);album.afterRender(viewing?'神輿渡御':watching?'灯籠流し':lastText)
+ animateBatches();fireworks(dt)
+ valleyScene.river.reflect(renderer,eye)
+ grove.reflect(renderer,eye)
+ drawScene(world,eye);album.afterRender(viewing?'神輿渡御':watching?'灯籠流し':lastText)
  }
  requestAnimationFrame(frame)
 }
@@ -694,7 +697,31 @@ const grain=texture(256,256,c=>{
  }
 })
 grain.wrapS=grain.wrapT=T.RepeatWrapping
-function surface(geo,src,m){
+// Both sets of blocks on the river wall share wet stone and a waterline.
+const riverStone=texture(512,256,c=>{
+ let state=103
+ const rnd=()=> (state=state*16807%2147483647)/2147483647
+ c.fillStyle='#6f625e';c.fillRect(0,0,512,256)
+ for(let j=0;j<60000;j++){
+  const r=1+Math.pow(1-j/60000,11)*22
+  c.fillStyle=rnd()<.5?'#b8b3a525':'#161e282c'
+  c.fillRect(512*rnd(),256*rnd(),r*1.5,r)
+ }
+})
+riverStone.wrapS=riverStone.wrapT=T.RepeatWrapping
+function surface(geo,src,m,name){
+ if(name.startsWith('Kawadoko')&&['Andesite','Granite'].includes(src.name)){
+  const pos=geo.getAttribute('position'),uv=[],colors=[]
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),wet=T.MathUtils.smoothstep(y,.48,.85)
+   uv.push(x*.48,y)
+   colors.push(.24+.43*wet,.38+.32*wet,.44+.28*wet)
+  }
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  m.color.set(0xffffff);m.map=riverStone;m.vertexColors=true
+  return
+ }
  if(src.name==='Andesite'||src.name==='Deck'){
   const pos=geo.getAttribute('position'),arr=[]
   for(let i=0;i<pos.count;i++)arr.push(pos.getX(i)/5,pos.getZ(i)/5+pos.getY(i)*.1)
@@ -741,9 +768,11 @@ world.add(plaque)
 // Each linked Blender mesh is drawn once for all of its placements.
 async function loadTown(){
  $('progress').value=18
- const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=8',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
+ const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=9',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
  mikoshi=scene.getObjectByName('Mikoshi')
  world.add(mikoshi)
+ for(const obj of [hemi,sun,valleyScene.sky]){obj.layers.enable(1);obj.layers.enable(2)}
+ mikoshi.traverse(o=>o.layers.enable(1))
  const groups=new Map()
  scene.updateMatrixWorld(true)
  scene.traverse(node=>{
@@ -753,14 +782,16 @@ async function loadTown(){
    const light=src.emissiveIntensity
    const m=new T.MeshLambertMaterial({color:src.color,map:src.map,side:src.side,
     emissive:src.emissive,emissiveMap:src.emissiveMap,emissiveIntensity:light})
-   surface(geo,src,m)
+   surface(geo,src,m,node.name)
    if(m.map)m.map.anisotropy=4
-   groups.set(geo,{m,matrices:[]})
+   groups.set(geo,{m,matrices:[],pond:/^(Bamboo|HotaruIke|Andon)/.test(node.name),reflective:/^(Kawadoko|Machiya|Chochin|Taikobashi|Hashi|Crossing|Tsukimi|Yagura|Andon)/.test(node.name)})
   }
   groups.get(geo).matrices.push(node.matrixWorld)
  })
- for(const [geo,{m,matrices}] of groups){
+ for(const [geo,{m,matrices,reflective,pond}] of groups){
   const mesh=new T.InstancedMesh(geo,m,matrices.length)
+  if(reflective)mesh.layers.enable(1)
+  if(pond)mesh.layers.enable(2)
   matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
   world.add(mesh)
  }

@@ -41,7 +41,7 @@
 - arcade.js は新しい5種のゲームを収録しています。node tests/stalls.mjs で9種の終了と再挑戦を両難度でチェックできます。
 
 - 石段、橋、三重塔、櫓、月見台の造形は art/hill.py、歩ける範囲と高低差は route.js にあります。node tests/route.mjs で経路を検証できます。
-- art/waterfront.py は川床・太鼓橋・行灯・のぼりを生成します。river.js は水面と灯籠、memories.js は願いの入力と写真の保存を担当します。
+- art/waterfront.py は川床・太鼓橋・行灯・のぼりを生成します。river.js は灯籠の動き、water.js は川底・水面と蛍の池の反射、memories.js は願いの入力と写真の保存を担当します。 node tests/water.mjs で反射カメラと水面の境界を検証できます。
 - valley.js が遠景、traveler.js が主人公の造形と動作、finish.js が光のにじみと色調整、lanternRun.js が灯送りを担当します。
 
 ## 開発
