@@ -15,19 +15,27 @@ function skin(rows,columns,point){
  geo.setIndex(index);geo.computeVertexNormals()
  return geo
 }
-const face=skin(42,56,(a,v)=>{
- const y=.31*v-.146,h=abs(a)
- const jaw=.81+.19*T.MathUtils.smoothstep(y,-.128,-.02)
- const radius=Math.sqrt(Math.max(0,1-((y-.009)/.155)**2))
- const x=.116*radius*jaw*sin(a),l=abs(x)
- let z=.127*radius*cos(a)+.037*T.MathUtils.smoothstep(-y,.034,.14)
- if(h<1.54){
-  // Cheekbones, orbital hollows, brow, nasal bridge, philtrum and lips.
-  z+=.012*bell(l-.061,y+.036,.032,.031)-.005*bell(l-.047,y-.001,.027,.015)
-  z+=.005*bell(l-.046,y-.023,.031,.014)+.016*bell(x,y+.013,.013,.037)
-  z+=.016*bell(x,y+.034,.016,.013)+.006*bell(l-.013,y+.04,.009,.006)
-  z+=.008*bell(x,y+.068,.027,.016)-.003*bell(x,y+.052,.004,.008)
-  z+=.008*bell(x,y+.11,.039,.023)
+// Head and roots share one scalp. The lower jaw tapers independently of the
+// cranium, with the underside of the chin sitting forward of the neck.
+function skull(a,y){
+ const r=Math.sqrt(Math.max(0,1-((y-.009)/.155)**2))
+ const jaw=T.MathUtils.smoothstep(-y,.018,.142)
+ const x=.114*r*(1-.148*jaw)*sin(a)
+ return [x,y,.129*r*cos(a)+.055*jaw]
+}
+const face=skin(50,80,(a,v)=>{
+ const y=.31*v-.146
+ let [x,,z]=skull(a,y)
+ if(abs(a)<1.53){
+  const l=abs(x)
+  // Softer socket contours, lids, a continuous bridge and rounded nose tip.
+  z+=.006*bell(l-.065,y+.028,.037,.031)
+  z-=.005*bell(l-.042,y,.039,.022)
+  z+=.006*bell(l-.043,y,.023,.012)+.003*bell(l-.045,y-.024,.04,.014)
+  z+=.015*bell(x,y+.014,.014,.038)+.014*bell(x,y+.038,.015,.013)
+  z+=.004*bell(l-.014,y+.042,.009,.007)
+  z+=.007*bell(x,y+.068,.029,.014)-.0015*bell(x,y+.055,.005,.009)
+  z+=.008*bell(x,y+.106,.038,.024)
  }
  return [x,y,z]
 })
@@ -53,54 +61,113 @@ function complexion(c,w,h,style){
  tint(0,87,.28,12,'#a85b463b')
  for(let side of [-1,1]){
   c.save();c.scale(side,1)
-  tint(.65,38,.36,26,style?'#ed816c64':'#e4505468')
-  tint(.425,-3,.29,24,'#8a423e94')
-  tint(.17,29,.048,17,'#b770494e')
-  ellipse(.084,42,.038,2.1,'#884537')
-  c.beginPath();c.moveTo(.196,2);c.quadraticCurveTo(.4,-14,.65,-4);c.quadraticCurveTo(.48,15,.196,2)
-  c.fillStyle='#fff8e5';c.fill();c.save();c.clip()
-  ellipse(.411,0,.105,12,'#211824');ellipse(.411,2,.077,9,'#7a4837')
-  ellipse(.411,-1,.058,8,'#171225');ellipse(.38,-3,.022,2.5,'#fff8ea')
+  tint(.57,26,.38,24,style?'#ef907b4d':'#f0787967')
+  tint(.4,-8,.31,15,'#aa665055')
+  tint(.124,40,.074,7,'#c46d5459')
+  ellipse(.092,44,.032,1.6,'#985443')
+  // Irises share a light direction even though the outlines are mirrored.
+  const lid=style?16:20
+  c.beginPath();c.moveTo(.158,2)
+  c.bezierCurveTo(.275,-lid*.81,.51,-lid*.72,.612,0)
+  c.bezierCurveTo(.502,12,.295,12,.158,2)
+  c.fillStyle='#fffaf1';c.fill();c.save();c.clip()
+  ellipse(.378,0,.115,12,'#271724')
+  ellipse(.378,1,.092,10,'#774335')
+  ellipse(.378,3,.079,8,'#a06942')
+  ellipse(.378,-1,.059,7,'#211421')
+  ellipse(.378-side*.04,-3,.031,3.1,'#ffffff')
+  ellipse(.378+side*.055,4,.012,1.1,'#ffe7c6')
   c.restore()
-  c.beginPath();c.moveTo(.19,2);c.quadraticCurveTo(.41,-19,.7,-5);c.lineTo(.61,-2)
-  c.quadraticCurveTo(.41,-11,.19,2);c.fillStyle='#321e25';c.fill()
-  const brow=style?-26:-31
-  c.beginPath();c.moveTo(.17,-26);c.quadraticCurveTo(.48,brow-7,.756,brow+5)
-  c.quadraticCurveTo(.5,brow+1,.21,-21);c.fillStyle=style?'#412525':'#593535';c.fill()
+  c.beginPath();c.moveTo(.158,2)
+  c.bezierCurveTo(.26,-lid,.54,-lid*.94,.649,-3)
+  c.lineTo(.602,-.4)
+  c.bezierCurveTo(.5,-lid*.7,.282,-lid*.66,.158,2)
+  c.fillStyle='#362026';c.fill()
+  c.beginPath();c.moveTo(.202,-7);c.quadraticCurveTo(.387,-25,.608,-8)
+  c.quadraticCurveTo(.375,-22,.202,-7);c.fillStyle='#97594e87';c.fill()
+  const brow=style?-30:-32
+  c.beginPath();c.moveTo(.165,brow-1)
+  c.bezierCurveTo(.31,brow-4,.54,brow-6,.706,brow+10)
+  c.bezierCurveTo(.52,brow-1,.38,brow+1,.18,brow+(style?6:4))
+  c.fillStyle=style?'#523130ce':'#653c37c0';c.fill()
   c.restore()
  }
- c.beginPath();c.moveTo(-.306,65);c.bezierCurveTo(-.12,70,-.06,60,0,65);c.bezierCurveTo(.08,60,.14,70,.306,65)
- c.quadraticCurveTo(0,84,-.306,65);c.fillStyle=style?'#b46151':'#c94e53';c.fill()
- c.beginPath();c.moveTo(-.306,65);c.quadraticCurveTo(0,69,.306,65);c.lineWidth=.017;c.strokeStyle='#632c2c';c.stroke()
+ tint(0,69,.31,13,'#db6f6c65')
+ c.beginPath();c.moveTo(-.268,66);c.bezierCurveTo(-.14,67,-.09,61,0,64)
+ c.bezierCurveTo(.09,61,.14,67,.268,66)
+ c.quadraticCurveTo(0,85,-.268,66);c.fillStyle=style?'#ca8170':'#db726f';c.fill()
+ c.beginPath();c.moveTo(-.268,66);c.quadraticCurveTo(0,70,.268,66)
+ c.quadraticCurveTo(0,74,-.268,66);c.fillStyle='#883e40';c.fill()
+ ellipse(0,72,.064,.87,'#ffbb9f')
 }
-// Crown, overlapping tapered locks and fine temple strands share one draw.
+// Roots follow the skull, lifting into volume only above the hairline.
+// Leave the ear exposed, then narrow at the nape.
 function haircut(style){
- function surface(a,v,extra=0){
-  const side=T.MathUtils.smoothstep(abs(a),.64,1.5)
-  const fringe=.056+.022*sin(3*a+style*2)+.004*cos(13*a)
-  const edge=fringe*(1-side)+side*(style===2?-.188+.014*cos(a*17):-.082+.007*cos(5*a))
-  const theta=v*PI*.5,y=edge+(.182-edge)*sin(theta)
-  const b=a+v*(1-v)*(.52*sin(a+style)+.12*cos(a*3))
-  let r=Math.sqrt(Math.max(0,1-((Math.max(-.035,y)-.028)/.154)**2))
-  if(y<-.04)r*=1+(y+.04)*(style===2?.68:3.2)
-  r*=1+.014*sin(18*b)+.009*sin(38*b)+extra
-  return [.138*r*sin(b),y,.162*r*cos(b)-.013]
+ const bob=style===2, short=style===1
+ function line(a){
+  const u=abs(a)
+  const temple=T.MathUtils.smoothstep(u,.54,1.42)
+  const back=T.MathUtils.smoothstep(u,1.65,2.56)
+  return .077-.060*temple-.024*bell(u-.79,0,.38,1)-.119*back-.034*bell(u-1.22,0,.111,1)
+    +.002*sin(7*a)+.001*sin(23*a)
  }
- const base=skin(20,80,surface)
+ function surface(a,v){
+  const edge=line(a)
+  const theta=Math.asin((edge-.009)/.155)
+  const y=.009+.155*sin(theta+(PI/2-theta)*v)
+  const [x,,z]=skull(a,y)
+  const lift=T.MathUtils.smoothstep(v,0,.18)
+  const depth=(short?.095:.123)*lift+.009*sin(17*a+2*v)*lift
+  return [x*(.996+depth),y+.017*v,z*(.996+depth)-.012*lift*(1-cos(a))]
+ }
+ const base=skin(22,88,surface)
  const p=Array.from(base.attributes.position.array),uv=Array.from(base.attributes.uv.array),idx=Array.from(base.index.array)
- for(let i=0;i<60;i++){
-  const strand=i>=40
-  const a=strand?(i%2?1:-1)*(1.23+.14*sin(i*4.8)):PI*(i/20-1)
-  const width=strand?.009:.103+.038*cos(14*i)
-  const length=strand?.14+.075*sin(i*11):abs(a)>1.58?.008+.006*sin(i*13):.028+.018*sin(i*13)
-  for(let j=0;j<=10;j++)for(let k=-1;k<=1;k++){
-   const t=j/10,v=t*.81-length*(1-t)
-   const u=a+k*width*Math.min(1,.026+4*t)+.065*sin(t*5+i)*(1-t)
-   const [x,y,z]=surface(u,v,(.040-.024*abs(k))*(1-t))
-   const n=p.length/3
-   p.push(x,y,z)
-   uv.push(.5+u/(2*PI),t)
-   if(j&&k>-1)idx.push(n-4,n-3,n,n-4,n,n-1)
+ // Tapered convex ribbons. Angular paths start above the part and curve
+ // across the forehead or behind the ears. Each lock has its own UV range.
+ function lock(path,width,seed){
+  const steps=14
+  for(let j=0;j<=steps;j++){
+   const t=j/steps,[a,y,depth]=path(t)
+   const size=width*(.026+.974*Math.pow(sin(PI*t),.61))
+   for(let k=-2;k<=2;k++){
+    const u=k*.5,b=a+u*size
+    const [x,,z]=skull(b,Math.max(y,bob?-.026:-.112))
+    const volume=depth+(.006*(1-u*u)+.001*sin(12*t+seed))*sin(PI*t)
+    const r=short?volume*(1-.72*bell(y-.069,0,.038,1)):volume
+    const n=p.length/3
+    p.push(x+sin(b)*r,y,z+cos(b)*r)
+    uv.push(.5+.32*sin(seed*81)+u*width*.19,1-t)
+    if(j&&k>-2)idx.push(n-6,n,n-5,n-6,n-1,n)
+   }
+  }
+ }
+ const part=short?-.24:bob?-.13:.34
+ for(const sign of [-1,1]){
+  for(let i=0;i<13;i++){
+   const f=i/12,tip=sign*((bob?.055:.49)+(bob?1.3:.88)*f+.043*sin(i*7))
+   const end=bob?.035+.006*sin(21*f+sign)-.06*f**5:(short?.023:.032)+.023*sin(f*PI)-.048*f*f+.009*sin(i*13+sign)
+   lock(t=>{
+    const a=part+(tip-part)*t**1.05+sign*.042*sin(PI*t)
+    const y=.146+.005*f-(.146+.005*f-end)*t+.008*sin(PI*t)
+    return [a,y,.004+.013*sin(PI*t)+.002*cos(i*3)+.002*t]
+   },i%4?.139:.024,sign*i)
+  }
+  for(let i=0;i<9;i++){
+   const a=1.08+.028*i
+   lock(t=>[sign*(a+.11*sin(PI*t)+.029*sin(7*t+i)),.085-((short?.088:.126)+.024*cos(i*8))*t,
+    .009+.008*sin(PI*t)+.004*t],i<3?.046:.009,sign*i)
+  }
+  if(!bob)for(let i=0;i<25;i++){
+   const a=sign*(1.85+i*.052)
+   lock(t=>{
+    const b=a+sign*.094*sin(PI*t)
+    return [b,.034+(line(a)-.046-.009*sin(i*43))*t,.008+.006*sin(PI*t)]
+   },i%3?.015:.047,i)
+  }
+  if(bob)for(let i=0;i<23;i++){
+   const b=1.27+i*.084
+   lock(t=>[sign*(b+.07*sin(t*5+i)),.118-(.315+.012*sin(i*5))*t,
+    .014+.016*sin(PI*t)-.013*t**7],.136,i)
   }
  }
  const g=new T.BufferGeometry()
@@ -108,6 +175,34 @@ function haircut(style){
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setIndex(idx);g.computeVertexNormals()
  return g
+}
+// One continuous twisted coil, gathered behind the crown.
+function chignon(){
+ const points=[]
+ for(let j=0;j<=130;j++){
+  const t=j/130,a=t*PI*5.6,r=.063-.046*t
+  points.push(new T.Vector3(r*cos(a),.82*r*sin(a),-.051*t+.007*sin(3*a)))
+ }
+ const g=new T.TubeGeometry(new T.CatmullRomCurve3(points),128,.031,16)
+ const pos=g.attributes.position,uv=g.attributes.uv
+ for(let i=0;i<pos.count;i++){
+  const u=uv.getX(i),v=uv.getY(i),center=points[Math.round(u*130)]
+  const amount=.035*sin(PI*(12*v+6*u))-.77*Math.pow(abs(u*2-1),16)
+  const q=new T.Vector3().fromBufferAttribute(pos,i)
+  q.addScaledVector(q.clone().sub(center),amount)
+  pos.setXYZ(i,q.x,q.y,q.z);uv.setXY(i,v,u)
+ }
+ g.computeVertexNormals()
+ return g
+}
+// The hachimaki follows the taper at the forehead and sits lower at the knot.
+function hachimaki(){
+ return skin(6,80,(a,v)=>{
+  const y=.044+.035*v+.004*cos(a)+.003*sin(a)
+  const [x,,z]=skull(a,y)
+  const roll=.002*sin(PI*v)+.0009*cos(3*PI*v)
+  return [x*1.15+roll*sin(a),y,z*1.144+roll*cos(a)-.012*(1-cos(a))+.005*bell(a,0,.88,1)]
+ })
 }
 export function portraits(texture){
  const hairGeo=[0,1,2].map(haircut)
@@ -118,7 +213,7 @@ export function portraits(texture){
    c.beginPath();c.moveTo(i,0);c.bezierCurveTo(i+12,100,i-12,170,i+17,256);c.stroke()
   }
  })
- const hairMat=new T.MeshPhongMaterial({map:hairMap,side:T.DoubleSide,specular:0x402831,shininess:21})
+ const hairMat=new T.MeshPhongMaterial({map:hairMap,side:T.DoubleSide,specular:0x21171b,shininess:27})
  // Approximate scattering by broadening the red diffuse lobe near the
  // terminator. Keep a narrow highlight on wet eyes and a broader one on skin.
  const light=T.ShaderChunk.lights_lambert_pars_fragment
@@ -142,7 +237,7 @@ export function portraits(texture){
                          (position.xy-vec2(sign(position.x)*.052,-.042))/vec2(.036,.026)));
     float lip=exp(-pow(abs(position.y+.069)/.018,2.)-pow(abs(position.x)/.037,2.));
     float front=smoothstep(.04,.088,position.z);
-    transformed.y+=front*(mood.y*(.007*cheek+.005*lip*abs(position.x)/.030)-.002*lip*mood.w);
+    transformed.y+=front*(mood.y*(.004*cheek+.002*lip*abs(position.x)/.030)-.002*lip*mood.w);
     transformed.z+=.004*front*cheek*mood.y;
    `)
    s.fragmentShader='varying vec4 mood;\n'+s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light).replace('#include <map_fragment>',`
@@ -155,20 +250,22 @@ export function portraits(texture){
     coord.y+=eyeY*closeEye*4.8*opening*eyeMask;
     coord.y-=.006*mood.y*eyeMask*(1.-smoothstep(.016,.055,abs(eyeY-.088)));
     float lipMask=(1.-smoothstep(.038,.057,x))*(1.-smoothstep(.014,.055,abs(coord.y-.251)));
-    coord.y-=lipMask*(mood.y*.008*smoothstep(.0,.045,x)+mood.w*(coord.y-.251)*.31);
+    coord.y-=lipMask*(mood.y*.004*smoothstep(.0,.045,x)+mood.w*(coord.y-.251)*.31);
     vec4 skinTone=texture2D(map,coord);
     float mouth=lipMask*(1.-smoothstep(.002,.008,abs(coord.y-.249)))*(1.-smoothstep(.018,.035,x));
     skinTone.rgb=mix(skinTone.rgb,vec3(.084,.017,.016),mouth*mood.w);
     float crease=1.-smoothstep(.002,.007,abs(eyeY-.008*(x-.06)));
     skinTone.rgb=mix(skinTone.rgb,vec3(.063,.028,.019),eyeMask*crease*mood.x);
     diffuseColor*=skinTone;
+    float whites=eyeMask*(1.-smoothstep(.014,.031,abs(eyeY)))*smoothstep(.55,.87,skinTone.g);
+    diffuseColor.rgb=mix(diffuseColor.rgb,skinTone.rgb,whites*.84);
    `)
   }
   return m
  })
  const solo=faces[0].clone()
  solo.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light)}
- return {face,faces,hairGeo,hairMat,solo}
+ return {face,faces,hairGeo,hairMat,solo,bun:chignon(),band:hachimaki()}
 }
 
 // Printed cotton, brocade and shibori. Each pattern wraps around the garment.

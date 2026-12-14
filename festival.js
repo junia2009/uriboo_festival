@@ -118,7 +118,6 @@ const band=new T.MeshLambertMaterial({map:texture(512,64,c=>{
   c.beginPath();c.arc(x+(y%24===6?5:0),y,2.7,0,7);c.fill()
  }
 })})
-const bandShape=new T.CylinderGeometry(.149,.149,.035,48,1,true)
 const finger=new T.SphereGeometry(1,8,6)
 function garment(profile){
  const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32)
@@ -200,9 +199,9 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
   }
  }
  const head=group(0,1.544,0)
- pole(skin,0,-.132,0,.069,.125)
+ ball(skin,0,-.132,-.011,.063,.102,.067)
  const cut=carry||vendor&&style%3!==0?1:(style%4===0?2:0)
- const breadth=.93+.047*(style%4)
+ const breadth=.94+.033*(style%4)
  shape(faces.face,faces.faces[cut===1?1:0],skin,0,0,0,breadth,1,1)
  shape(faces.hairGeo[cut],faces.hairMat,hair,0,0,0,breadth,1,1)
  for(let k of [-1,1]){
@@ -211,10 +210,10 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
   if(cut!==1)ball(0xffda9f,k*.121*breadth,-.052,.014,.008,.012,.008)
  }
  if(carry||vendor&&cut===1){
-  shape(bandShape,band,0xffffff,0,.069,-.013,breadth,1,1.173,.06,0,.038)
-  for(let j of [-1,1])shape(sleeve,band,0xffffff,.062,.064,-.169,.197,.38,.08,.21,0,j*.46)
+  shape(faces.band,band,0xffffff,0,0,0,breadth,1,1)
+  for(let j of [-1,1])shape(sleeve,band,0xffffff,.052,.057,-.151,.197,.38,.08,.21,0,j*.46)
  }else if(cut===0){
-  shape(round,faces.hairMat,hair,0,.144,-.107,.084,.076,.094)
+  shape(faces.bun,faces.hairMat,hair,0,.119,-.108,1,1,1)
   for(let i=0;i<6;i++)ball(0xff8464,.12,.101+.027*sin(i*1.047),.03+.027*cos(i*1.047),.017,.018,.018)
   ball(0xfac845,.137,.101,.03,.012,.012,.012)
  }

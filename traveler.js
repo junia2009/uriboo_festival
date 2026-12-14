@@ -70,21 +70,17 @@ export function traveler(world,texture,shadow,faces){
  skinMat.color.setHex(skin)
  part(portrait,faces.face,skinMat,0,0,0,1.12,1.1,1.08)
  const locks=faces.hairMat.clone();locks.color.setHex(0x352235)
- part(portrait,faces.hairGeo[0],locks,0,0,0,1.13,1.13,1.13)
+ part(portrait,faces.hairGeo[0],locks,0,0,0,1.12,1.1,1.08)
  for(let k of [-1,1]){
   ball(head,skin,k*.128,-.02,0,.022,.038,.024)
   ball(head,gold,k*.135,-.059,0,.009,.016,.009)
  }
- part(head,orb,locks,0,.176,.106,.119,.098,.113)
- for(let i=0;i<10;i++){
-  const curl=part(head,orb,locks,.082*cos(i*.628),.188+.044*sin(i*.628),.155,.032,.059,.072)
-  curl.rotation.z=i*.628
- }
- part(head,box,gold,-.056,.158,.172,.41,.012,.014).rotation.z=.21
+ part(portrait,faces.bun,locks,0,.133,-.117,1.17,1.14,1.14)
+ part(head,box,gold,-.046,.15,.157,.41,.012,.014).rotation.z=.21
  for(let i=0;i<3;i++){
   let x=-.124+i*.052,y=.144-i*.036
-  for(let j=0;j<6;j++)ball(head,i===1?0xffa06b:0xfe4141,x+.033*cos(j*PI/3),y+.033*sin(j*PI/3),.191,.023,.024,.019)
-  ball(head,gold,x,y,.21,.02,.02,.02)
+  for(let j=0;j<6;j++)ball(head,i===1?0xffa06b:0xfe4141,x+.033*cos(j*PI/3),y+.033*sin(j*PI/3),.181,.023,.024,.019)
+  ball(head,gold,x,y,.198,.02,.02,.02)
  }
  const lantern=new T.Group();hands[1].add(lantern);lantern.position.set(-.066,-.057,0)
  const paper=new T.MeshBasicMaterial({color:0xffcb69})
