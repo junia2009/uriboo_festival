@@ -1,3 +1,4 @@
+import {palm,flutter,cotton} from './atelier'
 import {advance,gait,sleeveMesh,sleeveMaterial,wrist,approach} from './movement'
 import {koi} from './koi'
 import {market,replaced} from './market'
@@ -117,7 +118,7 @@ const band=new T.MeshLambertMaterial({map:texture(512,64,c=>{
   c.beginPath();c.arc(x+(y%24===6?5:0),y,2.7,0,7);c.fill()
  }
 })})
-const bandShape=new T.CylinderGeometry(.143,.143,.035,40,1,true)
+const bandShape=new T.CylinderGeometry(.149,.149,.035,48,1,true)
 const finger=new T.SphereGeometry(1,8,6)
 function garment(profile){
  const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32)
@@ -131,7 +132,10 @@ function garment(profile){
  return g
 }
 const drape=sleeveMesh(),woven=cloth.map(m=>sleeveMaterial(m))
-const robe=garment([[.173,.17],[.206,.21],[.189,.66],[.194,.94],[.158,1.09],[.211,1.3],[.205,1.345],[.108,1.396],[.05,1.398]])
+const robes=cloth.map(m=>cotton(m))
+const handSkin=new T.MeshLambertMaterial({vertexColors:true})
+const palms=[palm(-1),palm(1),palm(1,true)]
+const robe=garment([[.173,.17],[.206,.21],[.201,.29],[.196,.4],[.19,.53],[.189,.66],[.193,.78],[.194,.94],[.158,1.09],[.211,1.3],[.205,1.345],[.108,1.396],[.05,1.398]])
 const sleeve=garment([[.066,-.48],[.102,-.45],[.087,-.26],[.092,-.08],[.078,-.016],[.045,.014],[0,.02]])
 function person(x,z,angle,walk=false,vendor=false,carry=false){
  const p=new T.Group()
@@ -143,7 +147,8 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);parent=g;return g}
  const style=locals.length, silk=cloth[style%3===2?3:style%3]
  const body=group(0,0,0),arms=[],legs=[],hands=[],ankles=[]
- shape(robe,vendor||carry?cloth[3]:silk,fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
+ body.userData.folds=new T.Vector4()
+ shape(robe,robes[vendor||carry?3:cloth.indexOf(silk)],fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
  for(let k of [-1,1]){
   shape(lapels,trim,0xffffff,0,0,k===1?.008:0,k,1,1)
  }
@@ -171,13 +176,12 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
   }else{
    shape(drape,woven[vendor?3:cloth.indexOf(silk)],fabric,0,0,0,1,1,1)
    const hand=new T.Group();parent.add(hand);hands.push(hand);parent=hand
-   ball(skin,0,-.014,0,.029,.054,.041)
-   for(let j=0;j<4;j++)shape(finger,matte,skin,0,-.06,-.026+j*.017,.012,.036-.004*Math.abs(j-1),.01,-.16,0,-k*.14)
-   shape(finger,matte,skin,-k*.017,-.026,.039,.014,.034,.014,-.61,0,.35*k)
-   if(!vendor&&k===1&&locals.length%3===1){
-    pole(0xc18d52,.01,.01,.045,.009,.19,.51)
-    ball(0xffe9c4,.01,.157,.13,.128,.127,.015)
-    ball(0xde392d,.01,.157,.145,.073,.072,.009)
+   const fan=!vendor&&k===1&&style%3===1
+   shape(palms[fan?2:k===1?1:0],handSkin,skin,0,0,0,1,1,1)
+   if(fan){
+    pole(0xc18d52,-.025,.012,.038,.009,.225,.51)
+    ball(0xffe9c4,-.025,.157,.13,.128,.127,.015)
+    ball(0xde392d,-.025,.157,.145,.073,.072,.009)
    }
   }
   legs.push(group(.083*k,.39,0))
@@ -257,6 +261,7 @@ function streetLife(t,dt){
    if(Math.hypot(p.position.x-eye.position.x-dx*u,p.position.z-eye.position.z-dz*u)<.59)p.visible=false
   }
   const gaitState=advance(a.gait,p.position,p.rotation.y,p.scale.x,1,dt)
+  flutter(body.userData.folds,gaitState,t+seed,dt)
   const {weight,swing,shift,lift}=gaitState
   const breath=sin(t*1.87+seed)
   const dx=eye.position.x-p.position.x,dz=eye.position.z-p.position.z
@@ -409,11 +414,11 @@ for(let {g,m,parent,list} of batches.values()){
 batches.clear()
 const motion=[],transform=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),1.63),frustum=new T.Frustum()
 for(let {g,m,instances} of poses.values()){
- const dynamic=g===faces.face||g===drape
+ const dynamic=g===robe||g===faces.face||g===drape
  const mesh=new T.InstancedMesh(dynamic?g.clone():g,m,instances.length)
  if(dynamic){
   const width=g===drape?1:4
-  mesh.geometry.setAttribute(g===drape?'elbow':'expression',new T.InstancedBufferAttribute(new Float32Array(instances.length*width),width).setUsage(T.DynamicDrawUsage))
+  mesh.geometry.setAttribute(g===drape?'elbow':g===robe?'folds':'expression',new T.InstancedBufferAttribute(new Float32Array(instances.length*width),width).setUsage(T.DynamicDrawUsage))
  }
  if(m.isMeshLambertMaterial)mesh.receiveShadow=true
  if(instances[0].parent!==world&&!m.transparent)mesh.layers.enable(3)
@@ -433,14 +438,16 @@ function animateBatches(){
  }
  for(const {mesh,instances} of motion){
   let count=0
-  const {elbow,expression}=mesh.geometry.attributes
+  const {elbow,expression,folds}=mesh.geometry.attributes
   for(const {matrix,parent,col,actor} of instances){
    if(!actor.userData.draw||!parent.visible)continue
+   if(folds)parent.userData.folds.toArray(folds.array,count*4)
    if(expression)parent.userData.expression.toArray(expression.array,count*4)
    if(elbow)elbow.setX(count,parent.userData.bend)
    mesh.setMatrixAt(count,transform.multiplyMatrices(parent.matrixWorld,matrix))
    mesh.setColorAt(count++,col)
   }
+  if(folds)folds.needsUpdate=true
   if(expression)expression.needsUpdate=true
   if(elbow)elbow.needsUpdate=true
   mesh.count=count

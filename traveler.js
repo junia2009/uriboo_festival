@@ -1,3 +1,4 @@
+import {palm,flutter,cotton,brocade,ribbon,cord} from './atelier'
 import {advance,gait,sleeveMesh,sleeveMaterial,wrist} from './movement'
 import * as T from 'three'
 const {sin,cos,PI}=Math
@@ -38,32 +39,34 @@ export function traveler(world,texture,shadow,faces){
   geo.computeVertexNormals()
   return part(g,geo,col,0,y,0,1,1,scale)
  }
- const hem=profile(body,cloth,0,[[.225,.145],[.235,.18],[.202,.55],[.212,.87],[.163,1],[.2,1.23],[.218,1.315],[.185,1.36],[.078,1.407]],.744,.039)
+ const folds=new T.Vector4()
+ const handSkin=new T.MeshLambertMaterial({color:skin,vertexColors:true})
+ const silk=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x602c18,shininess:24})
+ profile(body,cotton(cloth,folds),0,[[.225,.145],[.235,.18],[.23,.25],[.22,.34],[.208,.43],[.202,.55],[.204,.66],[.21,.76],[.212,.87],[.163,1],[.2,1.23],[.218,1.315],[.185,1.36],[.078,1.407]],.744,.039)
  profile(body,obi,0,[[.208,.882],[.208,1.063],[.191,1.09]],.78)
  for(let y of [.905,.987,1.001,1.065])profile(body,gold,y,[[.211,0],[.211,.009]],.79)
  for(let k of [-1,1]){
-  const bow=ball(body,0xe63831,k*.099,1.016,.186,.121,.11,.064);bow.rotation.z=k*.3
-  const sash=part(body,box,obi,k*.071,.872,.191,.117,.205,.045);sash.rotation.z=k*.28
-  part(body,box,gold,k*.074,.804,.216,.114,.015,.009).rotation.z=k*.28
+  part(body,brocade(k),silk,0,.99,.193)
+  part(body,ribbon(k),silk,0,0,0)
   part(body,box,0xffefd0,k*.058,1.247,-.147,.034,.288,.018).rotation.z=-k*.49
   const arm=new T.Group();body.add(arm);sleeves.push(arm);arm.position.set(k*.184,1.308,0)
   const bend={value:0};bends.push(bend)
   part(arm,sleeveMesh(),sleeveMaterial(cloth,bend),0,0,0)
   const hand=new T.Group();hands.push(hand);arm.add(hand)
-  ball(hand,skin,0,-.009,0,.032,.05,.044)
-  for(let n=0;n<4;n++)ball(hand,skin,0,-.054,-.025+n*.017,.012,.033,.011)
-  ball(hand,skin,-k*.023,-.024,-.038,.014,.029,.016)
+  part(hand,palm(k,k===1,-1),handSkin,0,0,0)
   const foot=new T.Group();root.add(foot);feet.push(foot)
   legs.push(part(root,new T.CylinderGeometry(.056,.043,1,16),skin,0,0,0))
   ball(foot,skin,0,.052,-.037,.061,.036,.117)
   part(foot,box,0x532925,0,.027,-.028,.135,.048,.25)
   part(foot,box,obi,0,.083,-.067,.13,.017,.023)
  }
- ball(body,gold,0,1.013,.239,.06,.06,.042)
+ ball(body,obi,0,1.013,.229,.051,.054,.035)
+ part(body,cord(),new T.MeshPhongMaterial({color:gold,specular:0xffc184,shininess:22}),0,1.013,.265)
+ ball(body,gold,0,1.013,.269,.014,.014,.012)
  ball(body,skin,0,1.408,0,.076,.111,.079)
  const portrait=new T.Group()
  head.add(portrait);portrait.rotation.y=PI
- const skinMat=faces.faces[0].clone()
+ const skinMat=faces.solo
  skinMat.color.setHex(skin)
  part(portrait,faces.face,skinMat,0,0,0,1.12,1.1,1.08)
  const locks=faces.hairMat.clone();locks.color.setHex(0x352235)
@@ -83,7 +86,7 @@ export function traveler(world,texture,shadow,faces){
   for(let j=0;j<6;j++)ball(head,i===1?0xffa06b:0xfe4141,x+.033*cos(j*PI/3),y+.033*sin(j*PI/3),.191,.023,.024,.019)
   ball(head,gold,x,y,.21,.02,.02,.02)
  }
- const lantern=new T.Group();hands[1].add(lantern);lantern.position.set(0,-.021,-.01)
+ const lantern=new T.Group();hands[1].add(lantern);lantern.position.set(-.066,-.057,0)
  const paper=new T.MeshBasicMaterial({color:0xffcb69})
  for(let k of [-1,1])part(lantern,box,hair,.04,-.083,k*.064,.011,.19,.011).rotation.x=-k*.65
  ball(lantern,paper,.04,-.319,0,.148,.193,.148)
@@ -95,7 +98,7 @@ export function traveler(world,texture,shadow,faces){
  const sub=part(root,new T.PlaneGeometry(),shadow,0,.028,0,1.31,1.55,1);sub.rotation.x=-PI/2
  const light=new T.PointLight(0xff782b,1.68,2.4,1.5);light.position.set(.12,-.34,.14);lantern.add(light)
  const motion=gait(),up=new T.Vector3(0,1,0),axis=new T.Vector3()
- const base=hem.geometry.attributes.position.array.slice()
+
  let sway=0,velocity=0
  return {root,update(t,dt,speed,heading,sloped){
   root.rotation.y+=Math.atan2(sin(heading-root.rotation.y),cos(heading-root.rotation.y))*(1-Math.exp(-dt*13))
@@ -116,15 +119,7 @@ export function traveler(world,texture,shadow,faces){
    bends[i].value=.19+.14*run+.06*side*swing
    wrist(hands[i],bends[i].value,.023*sin(2*t))
   }
-  // The lower folds follow the leading shin without moving the obi or collar.
-  const pos=hem.geometry.attributes.position
-  for(let j=0;j<pos.count;j++){
-   const x=base[j*3],y=base[j*3+1],z=base[j*3+2]
-   if(y>.86)continue
-   const f=motion.feet[x<0?0:1],w=(1-y/.86)**2
-   pos.setXYZ(j,x-shift*w,y+Math.max(0,f.y)*w,z+w*(.71*f.z+.014*sin(t*3+x*18)))
-  }
-  pos.needsUpdate=true
+  flutter(folds,motion,t,dt)
   // Damped swing about the handle, integrated in short steps at low frame rates.
   for(let left=Math.min(dt,.1);left>0;left-=1/120){
    const h=Math.min(left,1/120)

@@ -42,3 +42,30 @@ for(const bend of [-1.4,-.7,0,.2]){
 }
 assert.ok(sleeveMesh().attributes.normal.array.every(Number.isFinite))
 console.log('Walking, running, rest, teleport, stairs and wrist checks passed')
+
+const atelier={exports:{}}
+const pattern=buildSync({entryPoints:['atelier.js'],bundle:true,write:false,format:'cjs',external:['three']}).outputFiles[0].text
+new Function('require','module',pattern)(createRequire(import.meta.url),atelier)
+const {palm,brocade,flutter,ribbon}=atelier.exports
+for(const side of [1,-1]){
+ for(const mesh of [palm(side),palm(side,true,-1),brocade(side),ribbon(side)]){
+  assert.ok(mesh.attributes.normal.array.every(Number.isFinite))
+  assert.ok(mesh.index.array.every(index=>index<mesh.attributes.position.count))
+  assert.equal(mesh.attributes.position.count,mesh.attributes.color.count)
+ }
+}
+const {Vector4}=await import('three')
+for(const fps of [12,24,60]){
+ const folds=new Vector4(),motion=gait()
+ for(let i=0;i<fps*5;i++){
+  const t=i/fps
+  advance(motion,{x:0,y:0,z:Math.min(3,t)*5.48},0,1,1,1/fps)
+  flutter(folds,motion,t,1/fps)
+  for(let k=0;k<2;k++){
+   assert.ok(Math.abs(folds.getComponent(k)-motion.feet[k].z)<.03201)
+   assert.ok(folds.getComponent(k+2)>=0)
+  }
+ }
+ assert.ok(folds.velocity.length()<.16)
+}
+console.log('Hand topology, brocade and hem response checks passed')

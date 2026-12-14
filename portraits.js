@@ -42,6 +42,13 @@ function complexion(c,w,h,style){
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
  }
  const ellipse=(x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,PI*2);c.fill()}
+ // Soft occlusion under the hairline and the jaw, pigment around the temples.
+ tint(0,-81,1.74,59,'#59312a81')
+ tint(0,133,1.48,42,'#6b322862')
+ for(let i=0;i<950;i++){
+  const x=1.15*sin(i*73.13),y=27+62*sin(i*3.781)
+  ellipse(x,y,.002+(i%4)*.001,.49,i%2?'#a1473215':'#ffe8c52a')
+ }
  tint(0,34,.164,16,'#e5746866')
  tint(0,87,.28,12,'#a85b463b')
  for(let side of [-1,1]){
@@ -66,19 +73,41 @@ function complexion(c,w,h,style){
  c.quadraticCurveTo(0,84,-.306,65);c.fillStyle=style?'#b46151':'#c94e53';c.fill()
  c.beginPath();c.moveTo(-.306,65);c.quadraticCurveTo(0,69,.306,65);c.lineWidth=.017;c.strokeStyle='#632c2c';c.stroke()
 }
-// Smooth crowns with individually swept ridges, side locks and a gathered nape.
+// Crown, overlapping tapered locks and fine temple strands share one draw.
 function haircut(style){
- return skin(19,76,(a,v)=>{
-  const side=T.MathUtils.smoothstep(abs(a),.69,1.55)
-  const fringe=.067+.034*sin(3*a+style*2)+.009*cos(13*a)+.005*sin(26*a)
-  const edge=fringe*(1-side)+side*(style===2?-.188+.014*cos(a*17):-.08+.023*cos(a*4))
-  const theta=v*PI*.5, y=edge+(.182-edge)*sin(theta)
-  const b=a+(1-v)*(.25*sin(a+style)+.066*cos(a*3))
+ function surface(a,v,extra=0){
+  const side=T.MathUtils.smoothstep(abs(a),.64,1.5)
+  const fringe=.056+.022*sin(3*a+style*2)+.004*cos(13*a)
+  const edge=fringe*(1-side)+side*(style===2?-.188+.014*cos(a*17):-.082+.007*cos(5*a))
+  const theta=v*PI*.5,y=edge+(.182-edge)*sin(theta)
+  const b=a+v*(1-v)*(.52*sin(a+style)+.12*cos(a*3))
   let r=Math.sqrt(Math.max(0,1-((Math.max(-.035,y)-.028)/.154)**2))
   if(y<-.04)r*=1+(y+.04)*(style===2?.68:3.2)
-  r*=1+.029*sin(18*b)+.016*sin(38*b)
-  return [.138*r*sin(a),y,.162*r*cos(a)-.013]
- })
+  r*=1+.014*sin(18*b)+.009*sin(38*b)+extra
+  return [.138*r*sin(b),y,.162*r*cos(b)-.013]
+ }
+ const base=skin(20,80,surface)
+ const p=Array.from(base.attributes.position.array),uv=Array.from(base.attributes.uv.array),idx=Array.from(base.index.array)
+ for(let i=0;i<60;i++){
+  const strand=i>=40
+  const a=strand?(i%2?1:-1)*(1.23+.14*sin(i*4.8)):PI*(i/20-1)
+  const width=strand?.009:.103+.038*cos(14*i)
+  const length=strand?.14+.075*sin(i*11):abs(a)>1.58?.008+.006*sin(i*13):.028+.018*sin(i*13)
+  for(let j=0;j<=10;j++)for(let k=-1;k<=1;k++){
+   const t=j/10,v=t*.81-length*(1-t)
+   const u=a+k*width*Math.min(1,.026+4*t)+.065*sin(t*5+i)*(1-t)
+   const [x,y,z]=surface(u,v,(.040-.024*abs(k))*(1-t))
+   const n=p.length/3
+   p.push(x,y,z)
+   uv.push(.5+u/(2*PI),t)
+   if(j&&k>-1)idx.push(n-4,n-3,n,n-4,n,n-1)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(idx);g.computeVertexNormals()
+ return g
 }
 export function portraits(texture){
  const hairGeo=[0,1,2].map(haircut)
@@ -90,6 +119,18 @@ export function portraits(texture){
   }
  })
  const hairMat=new T.MeshPhongMaterial({map:hairMap,side:T.DoubleSide,specular:0x402831,shininess:21})
+ // Approximate scattering by broadening the red diffuse lobe near the
+ // terminator. Keep a narrow highlight on wet eyes and a broader one on skin.
+ const light=T.ShaderChunk.lights_lambert_pars_fragment
+  .replace('vec3 irradiance = dotNL * directLight.color;',`
+    float mu=dot( geometryNormal, directLight.direction );
+    vec3 wrap=vec3(.44,.21,.13);
+    vec3 irradiance=mix(vec3(dotNL),max(vec3(0.),(mu+wrap)/(1.+wrap)),.58)*directLight.color;
+    float h=saturate(dot(geometryNormal,normalize(directLight.direction+geometryViewDir)));
+    float wet=(1.-smoothstep(.012,.03,abs(vMapUv.y-.471)))*
+        (1.-smoothstep(.016,.044,abs(abs(vMapUv.x-.5)-.066)));
+    reflectedLight.directDiffuse+=directLight.color*dotNL*(.012*pow(h,22.)+.115*wet*pow(h,92.));
+  `)
  const faces=[0,1].map(i=>{
   const m=new T.MeshLambertMaterial({map:texture(1024,512,(c,w,h)=>complexion(c,w,h,i)),emissive:0x1b0c0a})
   // Per-person controls survive visible-instance compaction and reflections.
@@ -104,7 +145,7 @@ export function portraits(texture){
     transformed.y+=front*(mood.y*(.007*cheek+.005*lip*abs(position.x)/.030)-.002*lip*mood.w);
     transformed.z+=.004*front*cheek*mood.y;
    `)
-   s.fragmentShader='varying vec4 mood;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying vec4 mood;\n'+s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light).replace('#include <map_fragment>',`
     vec2 coord=vMapUv;
     float x=abs(coord.x-.5),eyeY=coord.y-.471;
     float eyeMask=smoothstep(.024,.043,x)*(1.-smoothstep(.085,.114,x));
@@ -125,7 +166,9 @@ export function portraits(texture){
   }
   return m
  })
- return {face,faces,hairGeo,hairMat}
+ const solo=faces[0].clone()
+ solo.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light)}
+ return {face,faces,hairGeo,hairMat,solo}
 }
 
 // Printed cotton, brocade and shibori. Each pattern wraps around the garment.
