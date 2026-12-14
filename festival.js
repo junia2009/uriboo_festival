@@ -1,3 +1,4 @@
+import {parties,companionPath,parade,makeParty} from './visitors'
 import {resolution} from './exposure'
 import {sanctuary} from './sanctuary'
 import {palm,flutter,cotton} from './atelier'
@@ -139,21 +140,43 @@ const handSkin=new T.MeshLambertMaterial({vertexColors:true})
 const palms=[palm(-1),palm(1),palm(1,true)]
 const robe=garment([[.173,.17],[.206,.21],[.201,.29],[.196,.4],[.19,.53],[.189,.66],[.193,.78],[.194,.94],[.158,1.09],[.211,1.3],[.205,1.345],[.108,1.396],[.05,1.398]])
 const sleeve=garment([[.066,-.48],[.102,-.45],[.087,-.26],[.092,-.08],[.078,-.016],[.045,.014],[0,.02]])
-function person(x,z,angle,walk=false,vendor=false,carry=false){
+const crest=new T.MeshLambertMaterial({map:texture(192,192,c=>{
+ c.fillStyle='#f9edcd';c.beginPath();c.arc(96,96,92,0,pi*2);c.fill()
+ c.fillStyle='#1c2841';c.font='bold 132px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('祭',96,103)
+}),alphaTest:.4})
+const rim=new T.TorusGeometry(.034,.0027,5,26)
+const shorts=garment([[.099,0],[.105,.04],[.093,.25],[.098,.39]])
+const yoBand=new T.TorusGeometry(.108,.006,5,30)
+const candy=new T.MeshPhongMaterial({specular:0xffe2b6,shininess:55})
+const visitors=[]
+function person(x,z,angle,walk=false,vendor=false,carry=false,guest=null){
+ const coat=guest?.coat,kid=guest?.child,elder=guest?.elder
+ const short=coat==='jinbei'||coat==='happi',mens=short||coat==='plain'
+ const prop=guest?.prop,thighs=[]
+ let balloon
  const p=new T.Group()
  world.add(p);parent=p;p.position.set(x,0,z);p.rotation.y=angle
  shape(flat,shadow,0xffffff,0,.025,0,1.06,1.26,1,-pi/2)
- const fabric=carry?0x1c3765:vendor?[0x294d69,0x742831,0x224a4b,0x393354,0x2b435c][locals.length%5]:[0x345681,0x642754,0x33635e,0xb34257,0x40314e,0xc18d7d][Math.floor(rand()*6)]
- const obi=vendor?0xeee0bb:rand()>.5?0xea9632:0xb32e2c
- const skin=rand()>.5?0xf5ba90:0xd59572,hair=rand()>.5?0x251a22:0x4d3026
+ const fabric=guest?.color??(carry?0x1c3765:[0x294d69,0x742831,0x224a4b,0x393354,0x2b435c][locals.length%5])
+ const obi=mens?0x493637:vendor?0xeee0bb:rand()>.5?0xea9632:0xb32e2c
+ const skin=rand()>.5?0xf5ba90:0xd59572,hair=elder?0xeae2d4:rand()>.5?0x251a22:0x4d3026
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);parent=g;return g}
- const style=locals.length, silk=cloth[style%3===2?3:style%3]
+ const style=locals.length, silk=cloth[mens?(kid?3:4):style%3===2?3:style%3]
  const body=group(0,0,0),arms=[],legs=[],hands=[],ankles=[]
  body.userData.folds=new T.Vector4()
- shape(robe,robes[vendor||carry?3:cloth.indexOf(silk)],fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
+ shape(robe,robes[vendor||carry?3:cloth.indexOf(silk)],fabric,0,carry?.62:short?.54:0,0,1,carry?.56:short?.614:1,.69)
  for(let k of [-1,1]){
   shape(lapels,trim,0xffffff,0,0,k===1?.008:0,k,1,1)
  }
+ if(mens){
+  shape(rod,cloth[2],obi,0,.912,0,.201,.104,.148)
+  shape(rod,matte,0xf6d798,0,.932,0,.204,.007,.15)
+  box(obi,.035,.915,-.156,.132,.087,.065,0,0,.14)
+  if(coat==='happi'){
+   shape(flat,crest,0xffffff,0,1.172,-.154,.296,.296,1,0,pi)
+   for(let k of [-1,1])box(0x172739,k*.092,1.158,.143,.059,.367,.019,0,0,k*.16)
+  }
+ }else{
  shape(rod,cloth[2],obi,0,.999,0,.211,.198,.155)
  for(let y of [.909,1.087])shape(rod,matte,0xffcf87,0,y,0,.212,.006,.157)
  shape(rod,matte,0xf5cd84,0,.997,0,.214,.014,.161)
@@ -169,6 +192,7 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
   ball(0xffb04e,0,1,-.205,.051,.055,.046)
  }
  else box(0xebe1cd,0,.822,.143,.326,.41,.021)
+ }
  for(let k of [-1,1]){
   arms.push(group(.177*k,1.319,0))
   if(carry){
@@ -178,8 +202,23 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
   }else{
    shape(drape,woven[vendor?3:cloth.indexOf(silk)],fabric,0,0,0,1,1,1)
    const hand=new T.Group();parent.add(hand);hands.push(hand);parent=hand
-   const fan=!vendor&&k===1&&style%3===1
-   shape(palms[fan?2:k===1?1:0],handSkin,skin,0,0,0,1,1,1)
+   const fan=k===1&&prop==='fan'
+   shape(palms[prop&&k===1?2:k===1?1:0],handSkin,skin,0,0,0,1,1,1)
+   if(k===1&&prop==='yo'){
+    balloon=new T.Group();parent.add(balloon);balloon.position.set(-.02,-.054,0);parent=balloon
+    pole(0xf8edcd,0,-.142,0,.004,.284)
+    shape(round,candy,guest.name==='ゆい'?0xec4176:0x199cef,0,-.381,0,.111,.132,.111)
+    for(const j of [-1,0,1])shape(yoBand,matte,j===0?0xffbc45:0xfff8db,0,-.38+.029*j,0,1,1,1,pi*.5+j*.24)
+   }
+   if(k===1&&(prop==='apple'||prop==='floss')){
+    pole(0xe2ab70,-.024,.067,.066,.009,.34,.51)
+    if(prop==='apple'){
+     shape(round,candy,0xdf2016,-.024,.238,.163,.086,.098,.089)
+     ball(0xffdfb8,-.07,.273,.227,.012,.024,.012)
+    }else for(let j=0;j<11;j++){
+     ball(j%2?0xffe8eb:0xffcedd,-.025+.068*cos(j*2.4),.184+j*.022,.145+j*.011+.063*sin(j*2.4),.105,.119,.101)
+    }
+   }
    if(fan){
     pole(0xc18d52,-.025,.012,.038,.009,.225,.51)
     ball(0xffe9c4,-.025,.157,.13,.128,.127,.015)
@@ -194,7 +233,11 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
    ball(0x452822,0,-.335,.026,.065,.031,.127)
    ball(0xefddc6,0,-.302,.03,.05,.029,.091)
   }else{
-   pole(skin,0,.5,0,.042,1)
+   pole(skin,0,.5,0,.047,1)
+   if(short){
+    thighs.push(group(.084*k,.38,0))
+    shape(shorts,silk,coat==='happi'?0x28324a:fabric,0,0,0,.94,1,1.18)
+   }
    ankles.push(group(k*.088,0,0))
    ball(0x452822,0,.032,.024,.061,.025,.121)
    ball(skin,0,.067,.022,.052,.031,.098)
@@ -203,8 +246,16 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  }
  const head=group(0,1.544,0)
  ball(skin,0,-.132,-.011,.063,.102,.067)
- const cut=carry||vendor&&style%3!==0?1:(style%4===0?2:0)
- const breadth=.94+.033*(style%4)
+ const cut=guest?(mens?1:coat==='bob'?2:0):carry||vendor&&style%3!==0?1:(style%4===0?2:0)
+ const breadth=kid?1.08:mens?1.04+.014*(style%4):.94+.033*(style%4)
+ if(kid)head.scale.setScalar(1.19)
+ if(elder){
+  for(const k of [-1,1]){
+   shape(rim,matte,0x443428,k*.05,-.003,.131,1,.78,1,0,k*.31)
+   box(0x443428,k*.103,.001,.065,.005,.006,.119,0,-.29*k)
+  }
+  box(0x443428,0,0,.142,.04,.005,.005)
+ }
  shape(faces.face,faces.faces[cut===1?1:0],skin,0,0,0,breadth,1,1)
  shape(faces.hairGeo[cut],faces.hairMat,hair,0,0,0,breadth,1,1)
  for(let k of [-1,1]){
@@ -212,7 +263,13 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
   ball(0xb76a54,k*.122*breadth,-.015,.016,.01,.022,.008)
   if(cut!==1)ball(0xffda9f,k*.121*breadth,-.052,.014,.008,.012,.008)
  }
- if(carry||vendor&&cut===1){
+ if(guest?.ties){
+  for(const k of [-1,1]){
+   shape(faces.bun,faces.hairMat,hair,.107*k,.048,-.083,.66,.75,.7,0,-k*.72)
+   ball(0xff7951,.147*k,.067,-.048,.021,.022,.019)
+  }
+ }
+ if(carry||vendor&&cut===1||coat==='happi'){
   shape(faces.band,band,0xffffff,0,0,0,breadth,1,1)
   for(let j of [-1,1])shape(sleeve,band,0xffffff,.052,.057,-.151,.197,.38,.08,.21,0,j*.46)
  }else if(cut===0){
@@ -222,9 +279,13 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  }
  p.scale.setScalar(vendor?.966+.023*(style%5):.88+rand()*.14)
  if(carry)p.scale.setScalar(1)
+ if(guest){
+  p.scale.setScalar(guest.scale)
+  if(mens&&!kid)p.scale.x*=1.13
+ }
  head.userData.expression=new T.Vector4()
- const actor={fan:style%3===1,carry,p,body,head,arms,legs,ankles,hands,gait:gait(style*.38196),watch:0,lookTime:0,vendor,walk,pause:0,visit:0,speed:.58+.29*rand(),dir:cos(angle),start:x,seed:rand()*12}
- locals.push(actor);if(walk)people.push(actor)
+ const actor={home:angle,guest,balloon,thighs,hello:0,fan:prop==='fan',carry,p,body,head,arms,legs,ankles,hands,gait:gait(style*.38196),watch:0,lookTime:0,vendor,walk,pause:0,seed:rand()*12}
+ locals.push(actor);if(guest)people.push(actor)
  parent=world;return actor
 }
 const vapor=new T.SpriteMaterial({map:texture(64,64,c=>{
@@ -233,28 +294,38 @@ const vapor=new T.SpriteMaterial({map:texture(64,64,c=>{
 }),transparent:true,depthWrite:false})
 const up=new T.Vector3(0,1,0),shin=new T.Vector3()
 function streetLife(t,dt){
+ for(const g of visitors)g.greeting=Math.max(0,g.greeting-dt)
+ parade(visitors,dt)
  for(const a of locals){
   if(a.carry)continue
-  const {p,body,arms,legs,walk,vendor,speed,dir,start,head,seed}=a
+  const {p,walk,party,guest}=a
+  a.hello=Math.max(0,a.hello-dt)
+  const hello=T.MathUtils.smoothstep(a.hello,0,.53)
   if(walk){
-   const z=p.position.z
-   a.pause=Math.max(0,a.pause-dt)
-   a.visit-=dt
-   if(!a.pause){
-    if((z>18&&dir>0)||(z< -21&&dir<0))a.dir=-dir
-    if(a.visit<0&&Math.abs(z)<17&&Math.abs(z-Math.round(z/6)*6)<.16){
-     a.pause=1.85+seed*.22;a.visit=12+seed
-    }
-   }
-   if(!a.pause)p.position.z+=speed*dt*a.dir
-   const turn=(a.pause?Math.sign(start)*pi/2:a.dir>0?0:pi)-p.rotation.y
-   p.rotation.y+=Math.atan2(sin(turn),cos(turn))*Math.min(1,dt*5)
-   let dz=p.position.z-player.z
-   let side=Math.sign(start),avoid=Math.abs(dz)<1.55&&Math.abs(start-player.x)<.56
-   let goal=avoid?(player.x*side>1.32?.67:1.91)*side:a.pause?1.83*side:side*(a.dir>0?.97:1.59)
-   p.position.x+=(goal-p.position.x)*Math.min(1,dt*4)
-
+   const {x,z,angle}=companionPath(party,a.inner)
+   const pause=party.stop>0
+   const aisle=Math.abs(z)<16.7
+   const avoid=aisle&&Math.abs(player.x)<.8?.29*(1-T.MathUtils.smoothstep(Math.abs(z-player.z),.8,2.65)):0
+   const lateral=pause?.194:avoid
+   p.position.x=approach(p.position.x,x+Math.sign(x)*lateral,9,dt)
+   p.position.z=z
+   a.pause=party.stop
+   a.facing=pause?Math.sign(x)*pi*.5:angle
   }
+  if(guest){
+   const face=hello>0?Math.atan2(eye.position.x-p.position.x,eye.position.z-p.position.z):a.facing??a.home
+   const delta=face-p.rotation.y
+   p.rotation.y+=Math.atan2(sin(delta),cos(delta))*Math.min(1,dt*5.3)
+  }
+ }
+ for(const a of locals){
+  if(a.carry)continue
+  const {p,body,arms,legs,walk,vendor,head,seed,guest,friend}=a
+  const hello=T.MathUtils.smoothstep(a.hello,0,.53)
+  const chat=friend&&!a.hello ? .5+.5*sin(t*1.29+a.party.id*2.5) : 0
+  const talking=chat*chat
+  const lookAtFriend=friend?Math.atan2(friend.p.position.x-p.position.x,friend.p.position.z-p.position.z)-p.rotation.y:0
+  const glance=T.MathUtils.clamp(Math.atan2(sin(lookAtFriend),cos(lookAtFriend)),-1,1)*talking
   p.visible=!walk||Math.hypot(p.position.x-player.x,p.position.z-player.z)>.58
   if(race.active&&!vendor)p.visible=false
   if(!vendor){
@@ -274,19 +345,19 @@ function streetLife(t,dt){
   a.lookTime=interested?a.lookTime+dt:0
   const notice=interested&&(vendor||a.lookTime<1.6||sin(t*.94+seed)>.7)
   a.watch=approach(a.watch,notice?1:0,notice?5:2.6,dt)
-  const attention=a.watch,welcome=vendor&&a.lookTime<1.5?sin(a.lookTime*pi/1.5)**2:0
+  const attention=Math.max(a.watch,hello),welcome=vendor&&a.lookTime<1.5?sin(a.lookTime*pi/1.5)**2:0
   const task=sin(t*(1.47+.046*seed)+seed)
-  const target=attention*turn*.71+(1-attention)*(.13*task+(a.pause?.09:0))
+  const target=attention*turn*.71+(1-attention)*(.13*task+.69*glance)
   head.rotation.y=approach(head.rotation.y,target,6,dt)
   const tilt=Math.atan2(p.position.y+1.54*p.scale.y-eye.position.y,Math.max(.6,dist))
   head.rotation.x=approach(head.rotation.x,
-    (1-attention)*(vendor?.29+.084*task:walk?.028:.14)+attention*T.MathUtils.clamp(tilt,-.23,.23)+welcome*.158,7,dt)
+    (1-attention)*(vendor?.29+.084*task:guest?.child?-.095-.24*talking:friend?.guest.child?.06+.21*talking:.036)+attention*T.MathUtils.clamp(tilt,-.23,.23)+welcome*.158,7,dt)
   head.rotation.z=.032*sin(.96*t+seed)-attention*.047
   const blink=Math.pow(Math.max(0,cos(t*(1.39+.04*seed)+seed+sin(t*.87+seed)*.36)),190)
-  const smile=(vendor?.13:.04)+attention*(vendor?.83:.39)+.045*breath
+  const smile=(vendor?.13:.07)+attention*(vendor?.83:.42)+.28*talking+.29*hello+.045*breath
   const gaze=T.MathUtils.clamp(1.9*(turn-head.rotation.y),-1,1)*attention+.085*sin(t*3.3+seed)
-  head.userData.expression.set(blink,smile,gaze,welcome*(.5+.5*sin(17*t)))
-  body.rotation.y=-.091*swing+(vendor?.12*task:0)+.19*attention*turn
+  head.userData.expression.set(blink,smile,gaze,Math.max(welcome,hello,a.inner?talking:0)*(.5+.5*sin(17*t)))
+  body.rotation.y=-.091*swing+(vendor?.12*task:0)+.19*attention*turn+.15*glance
   body.rotation.x=(vendor?.063+.07*welcome:.026*weight)
   body.rotation.z=.014*breath+.48*shift
   body.position.set(shift,.0045*breath+lift,.0)
@@ -298,18 +369,33 @@ function streetLife(t,dt){
    shoe.rotation.x=f.pitch
    const leg=legs[i]
    leg.position.copy(shoe.position);leg.position.y+=.071
-   shin.set(k*.084+shift,.35+lift,.34*f.z+.031*weight).sub(leg.position)
+   shin.set(k*.084+shift,(a.thighs.length?.46:.35)+lift,.34*f.z+.031*weight).sub(leg.position)
    leg.scale.y=shin.length()
    leg.quaternion.setFromUnitVectors(up,shin.normalize())
+   if(a.thighs.length){
+    const knee=a.thighs[i]
+    knee.position.set(k*.084+shift,.389+lift,.34*f.z+.031*weight)
+    knee.rotation.x=-.75*f.z
+   }
    const arm=arms[i]
    arm.position.set(.179*k,1.311,.004).applyQuaternion(body.quaternion).add(body.position)
    const serve=vendor?sin(t*(1.47+.046*seed)+seed+i*2.13):0
    const fan=!vendor&&a.fan&&i===1?(1-weight)*(.5+.5*sin(t*3.4+seed)):0
-   const bend=vendor?-.89-.23*serve+.24*welcome:-.23-.14*(1-weight)-.64*fan-.08*k*swing
+   const wave=i===0 ? hello*T.MathUtils.smoothstep(2.45-a.hello,0,.32) : 0
+   const snack=i===1&&(guest?.prop==='apple'||guest?.prop==='floss')
+   const bend=snack?-.97-.24*task:vendor?-.89-.23*serve+.24*welcome:-.23-.14*(1-weight)-.64*fan-.08*k*swing
    arm.rotation.set(vendor?-.32-.21*serve+.17*welcome:-.29*k*swing-.085-.22*fan,
     body.rotation.y-(vendor?.24*k:0),k*(.119+.043*breath+(vendor?.09*serve:0)),'YXZ')
-   arm.userData.bend=bend
-   wrist(a.hands[i],bend,.085*task+.44*fan)
+   arm.rotation.z-=wave*(.79+.19*sin(t*12))
+   arm.rotation.x-=wave*.8
+   if(snack)arm.rotation.x=-.24+.08*task
+   arm.userData.bend=bend-1.61*wave
+   wrist(a.hands[i],arm.userData.bend,.085*task+.44*fan)
+  }
+  if(a.balloon){
+   a.hands[1].getWorldQuaternion(a.balloon.quaternion).invert()
+   a.balloon.rotation.z+=.19*sin(t*4+seed)
+   a.balloon.scale.y=.86+.14*sin(t*7+seed)
   }
  }
  for(let {sprite,x,z,k} of foam){
@@ -339,8 +425,18 @@ function stall(s,z,id){
 for(let s of [-1,1]){
 
  ;(s<0?[0,4,2,5,7,12]:[3,1,6,13,14,15]).forEach((id,i)=>stall(s,12-i*6,id))
- for(let j=0;j<6;j++)person(s*(1.05+(j%2)*.57),11-j*5.6,j%2?0:pi,true)
- for(let j=0;j<4;j++)person(s*2.12,6-j*6+rand(),s*pi/2)
+}
+for(const [id,pair] of parties.entries()){
+ const moving=id<7,side=id%2?-1:1
+ const group=makeParty(id)
+ if(moving)visitors.push(group)
+ const duo=pair.map((guest,i)=>{
+  const {x,z,angle}=moving?companionPath(group,i):{x:side*2.055,z:[12,6,0,-12][id-7]+(i?-.56:.49),angle:side*pi/2}
+  const actor=person(x,z,angle,moving,false,false,guest)
+  actor.party=group;actor.inner=i
+  return actor
+ })
+ duo[0].friend=duo[1];duo[1].friend=duo[0]
 }
 stall(-1,17.38,16)
 const displayGoods=market(world,stalls,texture,shadow)
@@ -488,17 +584,20 @@ const shells=Array.from({length:6},()=>{
  mesh.frustumCulled=false;mesh.visible=false;world.add(mesh)
  return {mesh,geo,pos,rgb,t:6}
 })
-let age=10,finale=0,shellNo=0
+let age=10,finale=0,shellNo=0,rainbow=0
 function fireworks(dt){
+ rainbow=Math.max(0,rainbow-dt)
  age+=dt;finale=Math.max(0,finale-dt)
  if(age>(finale?(finale<4?.43:.86):6.5)){
   age=0
   const s=shells[shellNo++%shells.length]
   s.mesh.position.set(finale?sin(shellNo*2.4)*(touring?Math.min(11,eye.aspect*12):15):rand()*24-12,21+rand()*9,-45)
   s.t=started||touring?0:.81;s.radius=finale?6+rand()*5:7;s.shape=finale&&stamps.size>=8&&shellNo%2===0?3:shellNo%3
+  const festive=rainbow>0&&!touring&&!race.active
+  if(festive)s.shape=3
   const color=new T.Color([0xffc455,0xff659c,0x65faff,0xab84ff,0xff8038][shellNo%5])
   for(let i=0;i<180;i++){
-   const hue=i%6===0?new T.Color(0xffebbd):color
+   const hue=festive?new T.Color().setHSL((i*2.39996/(2*pi)+shellNo*.11)%1,.91,.64):i%6===0?new T.Color(0xffebbd):color
    for(let j=0;j<6;j++)hue.clone().multiplyScalar((1-j/6)**2).toArray(s.rgb,18*i+j*3)
   }
   s.geo.attributes.color.needsUpdate=true
@@ -564,7 +663,41 @@ function move(e){
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick=e.pointerId;move(e)}
 view.onpointerdown=e=>{if(look)return;grove.stop();view.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}}
 addEventListener('pointermove',move)
+const greeted=new Set()
+try{
+ for(const id of JSON.parse(localStorage.yoiGreetings||'[]'))if(parties[id]&&Number.isInteger(id))greeted.add(id)
+}catch{}
+const ray=new T.Raycaster(),lo=new T.Vector3(),hi=new T.Vector3()
+function greet(e){
+ if(!started||playing||touring||viewing||watching||race.active||book.open||album.busy||$('hud').classList.contains('clear'))return
+ const rect=view.getBoundingClientRect()
+ ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},eye)
+ let hit=null,best=Infinity
+ for(const a of people){
+  const p=a.p
+  if(!p.userData.draw||p.position.distanceTo(player)>8)continue
+  lo.copy(p.position);lo.y=.24*p.scale.y
+  hi.copy(p.position);hi.y=1.56*p.scale.y
+  const dist=ray.ray.origin.distanceTo(hi)
+  const gap=Math.sqrt(ray.ray.distanceSqToSegment(lo,hi))
+  if(gap>Math.max(.25*p.scale.x,.026*dist))continue
+  const score=dist+gap*3
+  if(score<best){hit=a;best=score}
+ }
+ if(!hit)return
+ const {guest,party}=hit
+ hit.hello=2.45;party.greeting=2.65
+ const count=greeted.size
+ greeted.add(party.id)
+ if(count!==greeted.size){
+  try{localStorage.yoiGreetings=JSON.stringify([...greeted])}catch{}
+  tone(630+count*30,.29,.055)
+ }
+ const extra=count===2&&greeted.size===3?'虹の花火が咲くよ。月見台か境内へ！':greeted.size<3?'ごあいさつ　'+greeted.size+' / 3 組':''
+ notice(guest.name+'「'+guest.line+'」'+(extra?'\n'+extra:''),4500)
+}
 function release(e){
+ if(e?.type==='pointerup'&&look?.id===e.pointerId&&!look.dragging&&Math.hypot(e.clientX-look.x,e.clientY-look.y)<7)greet(e)
  if(!e||e.pointerId===stick){stick=null;mx=my=0;$('knob').style.transform=''}
  if(!e||look?.id===e.pointerId)look=null
 }
@@ -665,6 +798,7 @@ $('action').onclick=()=>{
  if(near.id===8){
   yaw=0;pitch=player.z>30?.118:.66;manual=true;age=10
   if(stamps.size>=4)finale=stamps.size>=8?36:18
+  if(greeted.size>=3){rainbow=6;finale=Math.max(finale,6)}
   tone(980,1.5,.07);return
  }
  openStall(near.id,names[near.id],()=>{keys.clear();if(stamps.size>=4)age=5})
@@ -763,13 +897,13 @@ function walk(dt){
   if(loc==='風鈴の小径')notice('風鈴の音をたどって、奥の池へ。')
   if(loc==='蛍の池')notice('足を止めて、蛍を呼んでみよう。')
   if(loc==='朱の橋')notice('← 灯籠流し　　↑ 夜店通り　　太鼓櫓 →',5100)
-  if(loc==='表参道')notice('行きたい屋台の方を向くと、店に入れます。')
+  if(loc==='表参道')notice(greeted.size<3?'近くの人をタップ。３組にあいさつすると虹の花火！':'行きたい屋台の方を向くと、店に入れます。')
  }
  $('where').textContent=loc
  $('count').textContent='祭り帳　'+stamps.size+' / 9'
  $('action').hidden=!near
  if(near){
-  let label=near.id===17?'神輿を追う':near.id===18?'蛍を呼ぶ':near.id===19?'竹林を向く':near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(stamps.size>=8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
+  let label=near.id===17?'神輿を追う':near.id===18?'蛍を呼ぶ':near.id===19?'竹林を向く':near.id===11?'灯籠を流す':near.id===9?'絵馬を奉納':near.id===10?'手を清める':near.id===8?(greeted.size>=3?'虹の花火を眺める':stamps.size>=8?'花火大会を始める':stamps.size>=4?'大花火を上げる':'花火を眺める'):names[near.id]+'　〉'
   const call=calls[near.id]||''
   if($('action').dataset.call!==call)$('action').dataset.call=call
   if($('action').textContent!==label)$('action').textContent=label

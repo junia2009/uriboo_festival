@@ -270,9 +270,13 @@ export function portraits(texture){
 
 // Printed cotton, brocade and shibori. Each pattern wraps around the garment.
 export function fabrics(texture){
- return [0,1,2,3].map(style=>{
+ return [0,1,2,3,4].map(style=>{
   const map=texture(512,512,c=>{
    c.fillStyle='#f4eae3';c.fillRect(0,0,512,512)
+   if(style===4){
+    c.fillStyle="#716777";for(let i=0;i<512;i+=16){c.fillRect(i,0,3,512);c.fillRect(i+6,0,1,512)}
+    return
+   }
    c.strokeStyle=style===2?'#754120':'#483f64aa';c.lineWidth=1.6
    for(let j=-1;j<14;j++)for(let i=-1;i<10;i++){
     c.save();c.translate(i*64+(j%2)*32,42.667*j)
