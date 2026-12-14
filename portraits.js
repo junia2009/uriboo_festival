@@ -87,9 +87,12 @@ function sculptPortrait(){
   const tip=bell(x,y+.034,.017,.013)
   const chin=bell(x,y+.115,.055,.027)
   const smile=bell(l-.029,y+.067,.014,.012)
-  p.setXYZ(i,x*(1-.078*jaw*front),
+  // Taper the sides below the cheekbones, leaving the lips and chin intact.
+  const taper=.066*bell(0,y+.078,1,.044)*T.MathUtils.smoothstep(l,.034,.082)
+   *T.MathUtils.smoothstep(-y,.019,.055)*T.MathUtils.smoothstep(z,-.051,.009)
+  p.setXYZ(i,x*(1-.078*jaw*front-taper),
    y+.006*jaw*jaw+.003*smile*front,
-   z+front*(.003*cheek-.005*tip-.005*chin+.002*smile))
+   z+front*(.0015*cheek-.005*tip-.005*chin+.002*smile))
  }
  g.computeVertexNormals()
  return g
