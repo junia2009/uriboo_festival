@@ -16,7 +16,8 @@ import {lanternRun} from './lanternRun'
 import {finish} from './finish'
 import {valley} from './valley'
 import {traveler} from './traveler'
-import {stairs,height,slide,valid,fixtures,landing,clearance} from './route'
+import {followRange} from './follow'
+import {stairs,height,slide,fixtures,landing,clearance} from './route'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import {historyFor,openStall,playing,stamps,tone,sound,snacks} from './stalls'
@@ -801,13 +802,13 @@ $('action').onclick=()=>{
    }else{
     inscribe(message);plaque.visible=true
     try{localStorage.yoiWish='1'}catch{}
-    player.z=-24.69;player.x=4.91;yaw=-pi/2;pitch=-.214;manual=true;first=true;$('lens').textContent='追従'
+    player.z=-24.69;player.x=4.91;yaw=-pi/2;pitch=-.214;manual=true
     notice('願いを絵馬に託した。',2300);tone(1180,.65,.085,790)
    }
   });return
  }
  if(near.id===10){
-  yaw=pi/2;pitch=-.39;manual=true;first=true;$('lens').textContent='追従'
+  yaw=pi/2;pitch=-.39;manual=true
   notice('ひんやりした水が、指先を伝った。');tone(380,.65,.085,1150);return
  }
  if(near.id===8){
@@ -925,6 +926,7 @@ function walk(dt){
  }
  return dist/Math.max(.001,dt)
 }
+let armLength=0
 function camera(dt,t,speed){
  const p=player,high=height(p.z,p.x)
  if(!manual){
@@ -932,18 +934,21 @@ function camera(dt,t,speed){
   const aim=!started?-.207:first?(down?-.29:0):down?-.375:p.z>50?-.25:-.135
   pitch+=(aim-pitch)*(1-Math.exp(-dt*4))
  }
- const lookUp=pitch>.31,fp=first||lookUp
- let range=fp?0:p.z>=59?2.05:p.z>21?4.56:3.61
- const c=cos(yaw),s=sin(yaw)
- // Avoid putting the camera into stalls, lantern posts or the bank.
- for(let r=.18;r<range;r+=.16){
-  if(!valid(p.x+s*r,p.z+c*r)){range=r-.13;break}
+ if(first){
+  armLength=0
+  eye.position.set(p.x,high+1.68+.018*sin(bob),p.z)
+ }else{
+  const limit=followRange(p.x,p.z,yaw)
+  // Pull in for obstacles, ease back out instead of snapping at each bend.
+  armLength=armLength?approach(armLength,limit,limit<armLength?22:6,dt):limit
+  const range=Math.min(limit+.12,armLength)
+  const x=p.x+sin(yaw)*range,z=p.z+cos(yaw)*range
+  const aim=race.active?1.47:Math.min(1.17,.90+.075*range)
+  const y=high+aim-range*Math.tan(pitch)
+  eye.position.set(x,Math.max(y,height(z,x)+.36),z)
  }
- if(range<1.56)range=0
- const y=high+(race.active?1.47:1.17)-(range?range*Math.tan(pitch):-.51)
- eye.position.set(p.x+range*s,Math.max(y,height(p.z+range*c,p.x+range*s)+1.01)+(range?0:.018*sin(bob)),p.z+range*c)
  eye.rotation.set(pitch,yaw,0,'YXZ')
- travelerModel.root.visible=range>1
+ travelerModel.root.visible=!first
  if(travelerModel.update(t,dt,speed,heading,stairs(p.z,p.x))&&started&&!touring)step(p)
  procession(dt)
  if(viewing)travelerModel.root.visible=false
@@ -954,7 +959,7 @@ function camera(dt,t,speed){
  }
  grove.tick(dt,touring?eye.position:p,night)
  if(p.z>72.1&&(speed>.14||keys.has('ArrowLeft')||keys.has('ArrowRight')))grove.stop()
- if(!viewing&&!touring&&grove.follow(eye,p))travelerModel.root.visible=false
+ if(first&&!viewing&&!touring&&grove.follow(eye,p))travelerModel.root.visible=false
  lightScene(dt);valleyScene.tick(t,eye,dt,night)
  if(watching&&valleyScene.river.finished)$('bank').click()
  if(watching){travelerModel.root.visible=false;valleyScene.river.watch(eye);valleyScene.sky.position.copy(eye.position)}
