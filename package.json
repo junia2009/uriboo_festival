@@ -2,7 +2,7 @@
   "name": "uriboo_festival",
   "version": "1.0.0",
   "scripts": {
-    "build": "esbuild festival.js --bundle --minify --outfile=app.js"
+    "build": "python3 art/score.py score.wav && esbuild festival.js --bundle --minify --outfile=app.js"
   },
   "repository": {
     "type": "git",

@@ -1,7 +1,16 @@
 # 宵祭り ｜ うりぼう神社
 
 [参道を歩く](https://junia2009.github.io/uriboo_festival/)
-![月見台からの眺め](art/preview.jpg)
+
+
+## 雨上がりの宵を巡る
+
+タイトル画面の「▷ 宵を巡る」から、54秒の短編を再生できます。灯籠の流れる川、月見坂、夜店通り、蛍の池、神社の花火をゲーム内のカメラで巡ります。右下の「散策を始める」で途中から自由に歩けます。音量を控えめにして、左右の音の変化もお楽しみください。
+
+- atmosphere.js では立体の山並みと葉を生成し、雲・月・星の色を視線方向から計算しています。
+- rain.js は石畳の凹凸と濡れ具合に応じて街の反射を変えます。finish.js は深度を使った接触陰影、光の散乱、低い霞と色調整を担当します。koi.js は川にいる錦鯉の形状と遊泳を生成します。
+- art/score.py は Python 標準ライブラリでオリジナル曲「宵のしずく」、風、虫、川、太鼓、足音、終幕の旋律と残響などを合成します。acoustics.js がカメラを受聴点として音を配置します。公開時に生成する score.wav は再生用の各パートを順に格納したファイルです。
+- cinema.js にカメラ軌道とカットの時間があります。ビルド後、node tests/cinema.mjs でカメラと合成音を確認できます。
 
 ## 月見坂から始まる夏の夜
 
@@ -46,9 +55,9 @@
 
 ## 開発
 
-Node.js 22 以上で npm ci と npm run build を実行し、生成された app.js とソースを一緒にコミットします。ローカルでは python -m http.server 8000 を起動し、http://localhost:8000/ を開きます。main への push で GitHub Actions が公開ファイルを GitHub Pages に配信します。
+Node.js 22 以上と Python 3 を用意し、 npm ci と npm run build を実行し、生成された app.js とソースを一緒にコミットします。ローカルでは python -m http.server 8000 を起動し、http://localhost:8000/ を開きます。main への push で GitHub Actions が公開ファイルを GitHub Pages に配信します。
 
-街と操作は festival.js、屋台と音は stalls.js、画面構成は index.html にあります。3Dモデル・質感・音はプログラム内で生成しています。[Three.js](https://threejs.org/) のライセンスは THREE-LICENSE.txt を参照してください。
+街と操作は festival.js、屋台は stalls.js、画面構成は index.html にあります。3Dモデル・質感・音はプログラム内で生成しています。[Three.js](https://threejs.org/) のライセンスは THREE-LICENSE.txt を参照してください。
 
 ## Blender で街を編集する
 

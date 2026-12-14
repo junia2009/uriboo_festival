@@ -1,36 +1,9 @@
+import {horizon,foliage,dusk,clock} from './atmosphere'
 import {buildRiver} from './river'
 import * as T from 'three'
 const {PI,sin,cos,abs}=Math
 export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit,glow,flat}){
- const canvas=texture(4096,1536,(c,w,h)=>{
-  gradient(c,h,[[0,'#060c27'],[.28,'#102452'],[.385,'#434d98'],[.435,'#b46498'],[.47,'#ff9275'],[.49,'#ffc48a'],[.56,'#474276'],[1,'#15122e']])
-  for(let i=0;i<4600;i++){
-   let b=rand()*2.3;c.fillStyle='rgba(255,239,215,'+rand()*.88+')';c.fillRect(rand()*w,rand()*650,b,b)
-  }
-  for(let j=0;j<90;j++){
-   let x=rand()*w,y=425+rand()*277,r=rand()*156+10
-   for(let i=0;i<46;i++){
-    let u=rand(),v=sin(u*PI)
-    c.fillStyle=i<38?'#30285619':'#ff968323'
-    c.beginPath();c.ellipse(x+r*u*2,y+(i<38?-rand()*r*.126*v:0),r*(.05+rand()*.4),rand()*r*.038*v+.6,-.035,0,7);c.fill()
-   }
-  }
-  for(let n=0;n<4;n++){
-   c.fillStyle=['#b86780','#814d77','#4e406d','#3d3761'][n]
-   c.beginPath();c.moveTo(0,h)
-   for(let i=0;i<=w;i++){
-    let u=i*2*PI/w,y=726+n*20+sin(7*u+n)*17+sin(u*19+n*4)*9+sin(u*41+n*2)*7+sin(83*u)*4+rand()*4
-    c.lineTo(i,y)
-   }c.lineTo(w,h);c.fill()
-  }
- })
- const sky=new T.Mesh(new T.SphereGeometry(204,72,48),new T.MeshBasicMaterial({map:canvas,side:T.BackSide,fog:false}));world.add(sky)
- const moon=new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false,fog:false,map:texture(256,256,c=>{
-  let g=c.createRadialGradient(128,128,0,128,128,127)
-  for(let [p,l] of [[0,'#fffce5'],[.213,'#ffefc1'],[.219,'#ffd89c99'],[.42,'#ffcc832b'],[1,'#ffdca900']])g.addColorStop(p,l)
-  c.fillStyle=g;c.fillRect(0,0,256,256)
- })}))
- moon.scale.setScalar(58);world.add(moon)
+ const sky=horizon(world)
  const walls=[]
  for(let i=0;i<4;i++){
   const tex=texture(384,256,(c,w,h)=>{
@@ -73,9 +46,9 @@ export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit
  box(0x141a2e,0,-.26,0,310,.42,310)
  box(0x191c2d,0,2.86,78,300,6.15,69)
  // Conifers on the upper bank, sculpted pines framing the paths.
- const leaves=new T.IcosahedronGeometry(1,0)
- const trees=new T.MeshLambertMaterial({flatShading:true})
- const ash=new T.DodecahedronGeometry(1,0)
+ const [leaves,leafMat]=foliage()
+ const trees=new T.MeshLambertMaterial()
+ const ash=new T.IcosahedronGeometry(1,1)
  function pine(x,y,z,h){
   const yellow=rand()>.86
   const col=yellow?[0x963e32,0xbb5031,0xc46f37]:[0x10313e,0x174341,0x21584d]
@@ -85,13 +58,13 @@ export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit
    const a=2.399*i,len=i?(.08+rand()*.216)*h:0
    const u=x+len*sin(a),w=z+len*cos(a),v=y+h*.84-len*.71+rand()*.1*h
    const r=(.196+rand()*.12)*h
-   shape(ash,trees,col[i%3],u,v,w,r,r*.66,r*.89,.2*sin(i),a,.14*cos(i))
+   shape(ash,trees,col[i%3],u,v,w,r*.76,r*.48,r*.68,.2*sin(i),a,.14*cos(i))
    if(close){
     const dy=v-y-h*.32
     shape(cube,trees,0x492938,(x+u)/2,y+h*.32+dy*.5,(z+w)/2,.088,Math.hypot(len,dy),.091,Math.atan2(len,dy),a)
-    for(let j=0;j<16;j++){
+    for(let j=0;j<6;j++){
      const f=rand()*6.28
-     shape(leaves,trees,col[(j+i)%3],u+cos(f)*r*.77,v+sin(f*4)*r*.34,w+sin(f)*r*.78,r*.44,r*.29,r*.37,0,f)
+     shape(leaves,leafMat,col[(j+i)%3],u+cos(f)*r*.77,v+sin(f*4)*r*.34,w+sin(f)*r*.78,r*.65,r*.56,r*.63,0,f)
     }
    }
   }
@@ -130,19 +103,9 @@ export function valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit
  motes.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
  const firefly=textureGlow();const bugs=new T.Points(motes,new T.PointsMaterial({map:firefly,size:.139,color:0xffd486,transparent:true,opacity:.83,depthWrite:false,blending:T.AdditiveBlending}))
  world.add(bugs)
- const dusk={value:0}
- sky.material.onBeforeCompile=shader=>{
-  shader.uniforms.night=dusk
-  shader.fragmentShader='uniform float night;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  vec3 col=diffuseColor.rgb;
-  float stars=smoothstep(.25,.76,min(col.r,col.b));
-  vec3 midnight=vec3(.004,.008,.039)+vec3(.056,.112,.32)*col.b+vec3(.073,.017,.059)*col.r;
-  diffuseColor.rgb=mix(col,midnight+stars*vec3(.52,.67,.96),night);
-  `)
- }
  return {sky,river,tick(t,eye,dt,night){
   dusk.value=night;sky.position.copy(eye.position)
-  moon.position.copy(eye.position).add(new T.Vector3(-26+8*night,21+9*night,-126))
+  clock.value=t
   bugs.position.set(sin(t*.36),.43*cos(t*.72),sin(.59*t))
   bugs.material.opacity=.62+night*.37
   river.tick(t,eye,dt,night)

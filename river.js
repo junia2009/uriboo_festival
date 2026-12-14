@@ -1,9 +1,11 @@
+import {koi} from './koi'
 import {riverSurface} from './water'
 import * as T from 'three'
 const {sin,cos,PI}=Math
 // Drifting paper lanterns share draw calls. The departing lantern has its own inscription.
 export function buildRiver(world,texture,rand,cube,flat){
  const clock={value:0},dusk={value:0}
+ const school=koi(world)
  const reflect=riverSurface(world,texture,clock,dusk)
  const falloff=texture(128,128,c=>{
   const g=c.createRadialGradient(64,64,0,64,64,64)
@@ -69,7 +71,7 @@ export function buildRiver(world,texture,rand,cube,flat){
    eye.lookAt(p.x-s*5.16,4.79+.57*s,p.z)
   },
   tick(t,eye,dt,night){
-   clock.value=t;dusk.value=night
+   clock.value=t;dusk.value=night;school(t)
    boats.forEach((g,i)=>{
     g.x-=dt*g.speed;if(g.x< -62)g.x+=124
     // Follow the narrowed channel without clipping the bridge posts.

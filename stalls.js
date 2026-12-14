@@ -1,3 +1,4 @@
+import {stage as startAudio,mute,cue} from './acoustics'
 import {arcade} from './arcade'
 const $=id=>document.getElementById(id),board=$('board'),c=board.getContext('2d')
 export let playing=false
@@ -5,26 +6,14 @@ export const stamps=new Set()
 try{for(let n of JSON.parse(localStorage.uribooStamps||'[]'))if([0,1,2,4,12,13,14,15,16].includes(n))stamps.add(n)}catch{}
 let audio,enabled=true
 export function tone(f,d,v,end=f){
- if(!enabled||!audio||document.hidden)return
- const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
- osc.frequency.value=f;osc.frequency.exponentialRampToValueAtTime(end,t+d)
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d)
- osc.connect(g).connect(audio.destination);osc.start();osc.stop(t+d)
+ if(enabled)cue(f,d,v,end)
 }
 export function sound(){
  if(!window.AudioContext)return
- audio=new AudioContext();audio.resume();surroundings()
- let beat=0
- setInterval(()=>{
- if(!enabled||playing||document.hidden)return
- let n=beat++%32
- if([0,3,4,6].includes(n%8))tone(160,.31,.075*streetVolume,52)
- if(n%4===2)tone(1650,.125,.015*streetVolume)
- let note=[659,740,880,988,880,740,659,0,494,659,740,659,494,440,494,0][n>>1]
- if(note&&n%2===0)tone(note,.52,.023*streetVolume,note*1.012)
- },224)
+ if(audio){audio.resume();return}
+ audio=new AudioContext();audio.resume();startAudio(audio,enabled)
 }
-$('sound').onclick=()=>{enabled=!enabled;$('sound').textContent=enabled?'音　入':'音　切';audio?.resume()}
+$('sound').onclick=()=>{enabled=!enabled;mute(enabled);$('sound').textContent=enabled?'音　入':'音　切';audio?.resume()}
 const {PI,sin,cos,hypot,random}=Math,tau=2*PI
 const W=720,H=800,cream='#fff1c6',red='#f65040',blue='#49cedd',gold='#ffc153'
 const $score=$('score'),$go=$('go')
@@ -438,7 +427,7 @@ $('back').onclick=()=>{
  $('overlay').hidden=true;$('hud').hidden=false;callback()
 }
 export function openStall(n,name,done){
- playing=true;ambience(0,0);callback=done;id=n;$('hud').hidden=true;$('overlay').hidden=false
+ playing=true;callback=done;id=n;$('hud').hidden=true;$('overlay').hidden=false
  $('title').textContent=name;hard=false;preview()
 }
 $('mode').onclick=()=>{hard=!hard;preview()}
@@ -450,28 +439,4 @@ function preview(){
  $score.textContent=(hard?'上級　':'並　')+goal()+'点で'+(hard?'皆伝':'祭り印')+'　最高 '+record+'点'
 }
 
-// Layered filtered noise follows the grill and the water basin.
-let rustle,sizzle,runningWater,lastZone,streetVolume=.5
-function surroundings(){
- const b=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
- const d=b.getChannelData(0)
- for(let i=0;i<d.length;i++)d[i]=random()*2-1
- function layer(hz,type){
-  const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
-  src.buffer=b;src.loop=true;filter.type=type;filter.frequency.value=hz;gain.gain.value=0
-  src.connect(filter).connect(gain).connect(audio.destination);src.start()
-  return gain.gain
- }
- rustle=layer(470,'bandpass');sizzle=layer(4700,'highpass');runningWater=layer(1500,'bandpass')
-}
-export function ambience(x,z){
- if(!rustle)return
- const at=(a,b)=>Math.max(0,1-hypot(x-a,z-b)/5)
- const volume=enabled&&!playing&&!document.hidden?1:0
- streetVolume=z>54?Math.max(.019,.31-(z-54)*.023):.31+.55*at(-3,0)+.55*at(3,-18)+.6*at(22,36)
- const t=audio.currentTime
- rustle.setTargetAtTime(volume*(z< -21?.014:.048),t,.3)
- sizzle.setTargetAtTime(volume*.074*(at(-3,6)+at(3,-12)+at(3,0)),t,.18)
- runningWater.setTargetAtTime(volume*.13*at(-6,-24.5)+volume*.065*Math.max(0,1-Math.abs(z-36)/6),t,.22)
-}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio?.suspend();else if(enabled)audio?.resume()})

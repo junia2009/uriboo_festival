@@ -21,6 +21,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: |
           mkdir public
+          python3 art/score.py public/score.wav
           cp index.html app.js sando.glb THREE-LICENSE.txt manifest.webmanifest icon-*.png public/
           sed "s/__RELEASE__/$GITHUB_SHA/" sw.js > public/sw.js
       - uses: actions/upload-pages-artifact@v4

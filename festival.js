@@ -1,3 +1,6 @@
+import {cinema} from './cinema'
+import {rain,patina} from './rain'
+import {prepare,listen,step,resolve,thunder} from './acoustics'
 import {nightWalk} from './nightWalk'
 import {memories} from './memories'
 import {lanternRun} from './lanternRun'
@@ -7,13 +10,13 @@ import {traveler} from './traveler'
 import {stairs,height,slide,valid} from './route'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
-import {historyFor,openStall,playing,stamps,tone,sound,snacks,ambience} from './stalls'
+import {historyFor,openStall,playing,stamps,tone,sound,snacks} from './stalls'
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos}=Math
 let seed=72
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
 const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:false}),world=new T.Scene(),eye=new T.PerspectiveCamera(66,1,.047,235)
 function resize(){
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(1790000/(innerWidth*innerHeight))))
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(1440000/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight,false)
  eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<.85?72:57;eye.updateProjectionMatrix()
 }
@@ -21,6 +24,16 @@ resize();addEventListener('resize',resize)
 world.fog=new T.FogExp2(0x86648c,.0108)
 const hemi=new T.HemisphereLight(0xffe6f1,0x9686e4,1.42);world.add(hemi)
 const sun=new T.DirectionalLight(0xffc08b,1.94);sun.position.set(-3,4,-4);world.add(sun)
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
+renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.needsUpdate=true
+sun.position.set(-28,35,-17)
+sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-31,right:31,top:33,bottom:-33,near:1,far:105})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.mapSize.set(1536,1536)
+sun.shadow.normalBias=.025;sun.shadow.bias=-.00024
 function texture(w,h,paint){
  const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;return t
@@ -29,7 +42,7 @@ function gradient(c,h,colors){
  const g=c.createLinearGradient(0,0,0,h);for(let [a,b] of colors)g.addColorStop(a,b)
  c.fillStyle=g;c.fillRect(0,0,c.canvas.width,h)
 }
-const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,10,7),rod=new T.CylinderGeometry(1,1,1,12),flat=new T.PlaneGeometry()
+const cube=new T.BoxGeometry(),round=new T.SphereGeometry(1,16,11),rod=new T.CylinderGeometry(1,1,1,20),flat=new T.PlaneGeometry()
 const matte=new T.MeshLambertMaterial(),lit=new T.MeshBasicMaterial(),batches=new Map(),tmp=new T.Object3D()
 let parent=world
 function shape(g,m,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
@@ -60,14 +73,14 @@ const stone=texture(1024,1024,(c,w,h)=>{
  for(let i=0;i<data.data.length;i+=4){let v=rand()*24-12;for(let j=0;j<3;j++)data.data[i+j]+=v}c.putImageData(data,0,0)
 })
 stone.wrapS=stone.wrapT=T.RepeatWrapping;stone.repeat.set(3,15)
-shape(flat,new T.MeshBasicMaterial({map:stone}),0xffffff,0,.003,-5,15,75,1,-pi/2)
+const wetStreet=rain(world,stone)
 const pool=new T.MeshBasicMaterial({map:texture(512,512,(c,w,h)=>{
  let g=c.createRadialGradient(256,256,0,256,256,256)
  g.addColorStop(0,'#ff9b47bc');g.addColorStop(.48,'#ff803a56');g.addColorStop(1,'#ff742000');c.fillStyle=g;c.fillRect(0,0,w,h)
  c.globalCompositeOperation='destination-out'
  for(let i=0;i<8000;i++){c.fillStyle='rgba(0,0,0,'+rand()*.55+')';c.fillRect(rand()*w,rand()*h,rand()*35,2)}
 }),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
-function light(x,z,w,h){shape(flat,pool,0xffffff,x,.012,z,w,h,1,-pi/2)}
+function light(x,z,w,h){shape(flat,pool,0x563526,x,.012,z,w,h,1,-pi/2)}
 const timber=0x41232a
 const pennants=['奉納','宵祭り','納涼'].map(label=>texture(128,448,c=>{
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=c.strokeStyle='#ffedbf'
@@ -98,7 +111,14 @@ const silk=new T.MeshLambertMaterial({map:texture(256,256,c=>{
  }
 })})
 function garment(profile){
- const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),20)
+ const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32)
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const a=Math.atan2(p.getX(i),p.getZ(i)),y=p.getY(i)
+  const s=1+.047*sin(9*a+3*y)+.017*cos(13*a-5*y)
+  p.setXYZ(i,p.getX(i)*s,y,p.getZ(i)*s)
+ }
+ g.computeVertexNormals()
  return g
 }
 const robe=garment([[.173,.17],[.206,.21],[.189,.66],[.194,.94],[.158,1.09],[.211,1.3],[.205,1.345],[.108,1.396],[.05,1.398]])
@@ -331,6 +351,8 @@ batches.clear()
 const motion=[],transform=new T.Matrix4(),hiddenMatrix=new T.Matrix4().makeScale(0,0,0)
 for(let {g,m,instances} of poses.values()){
  const mesh=new T.InstancedMesh(g,m,instances.length)
+ if(m.isMeshLambertMaterial)mesh.receiveShadow=true
+ if(instances[0].parent!==world&&!m.transparent)mesh.layers.enable(3)
  instances.forEach(({matrix,col},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,col)})
  if(instances[0].parent!==world){
   motion.push({mesh,instances});mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -353,7 +375,28 @@ const shells=Array.from({length:6},()=>{
  const geo=new T.BufferGeometry(),pos=new Float32Array(180*6*3),rgb=new Float32Array(pos.length)
  geo.setAttribute('position',new T.BufferAttribute(pos,3))
  geo.setAttribute('color',new T.BufferAttribute(rgb,3))
- const mesh=new T.Points(geo,new T.PointsMaterial({size:.285,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
+ const mesh=new T.Points(geo,new T.ShaderMaterial({
+  vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+  uniforms:{life:{value:0},pixels:{value:1}},
+  vertexShader:`varying vec3 flame;uniform float life,pixels;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    float id=floor(float(gl_VertexID)/6.);
+    float k=fract(id*.618034);
+    float fade=1.-smoothstep(1.06+k*.82,2.14+.66*k,life);
+    float spark=.74+.26*sin(life*21.+id*73.);
+    flame=color*fade*spark+vec3(.72,.48,.22)*exp(-life*6.)*fade;
+    gl_PointSize=clamp(pixels*(.23+.23*k)/max(1.,-p.z),2.2,13.);
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`varying vec3 flame;
+   void main(){
+    vec2 q=gl_PointCoord-.5;
+    float d=dot(q,q);
+    gl_FragColor=vec4(flame*(1.6*exp(-64.*d)+.21*exp(-14.*d)),1.);
+    #include <colorspace_fragment>
+   }`
+ }))
  mesh.frustumCulled=false;mesh.visible=false;world.add(mesh)
  return {mesh,geo,pos,rgb,t:6}
 })
@@ -363,15 +406,15 @@ function fireworks(dt){
  if(age>(finale?(finale<4?.43:.86):6.5)){
   age=0
   const s=shells[shellNo++%shells.length]
-  s.mesh.position.set(finale?sin(shellNo*2.4)*15:rand()*24-12,21+rand()*9,-45)
-  s.t=started?0:.81;s.radius=finale?6+rand()*5:7;s.shape=finale&&stamps.size>=8&&shellNo%2===0?3:shellNo%3
+  s.mesh.position.set(finale?sin(shellNo*2.4)*(touring?Math.min(11,eye.aspect*12):15):rand()*24-12,21+rand()*9,-45)
+  s.t=started||touring?0:.81;s.radius=finale?6+rand()*5:7;s.shape=finale&&stamps.size>=8&&shellNo%2===0?3:shellNo%3
   const color=new T.Color([0xffc455,0xff659c,0x65faff,0xab84ff,0xff8038][shellNo%5])
   for(let i=0;i<180;i++){
    const hue=i%6===0?new T.Color(0xffebbd):color
    for(let j=0;j<6;j++)hue.clone().multiplyScalar((1-j/6)**2).toArray(s.rgb,18*i+j*3)
   }
   s.geo.attributes.color.needsUpdate=true
-  if(started&&!playing)tone(96,1.27,.18,28)
+  if((started||touring)&&!playing)thunder(s.mesh.position,eye.position.distanceTo(s.mesh.position))
  }
  for(const s of shells){
   s.t+=dt;s.mesh.visible=s.t<2.8
@@ -379,7 +422,7 @@ function fireworks(dt){
   for(let i=0;i<180;i++){
    const v=i/90-1,a=i*2.39996,d=Math.sqrt(1-v*v)
    for(let j=0;j<6;j++){
-    const t=Math.max(0,s.t-j*.042),r=s.radius*(1-Math.exp(-t*1.86))*(s.shape===1&&i%2?.59:1)
+    const t=Math.max(0,s.t-j*.042),r=s.radius*(.935+.084*sin(87.43*i)+.032*cos(i*33.1))*(1-Math.exp(-t*1.86))*(s.shape===1&&i%2?.59:1)
     const k=i*18+j*3
     if(s.shape===3){
      const flower=r*(.74+.26*cos(5*a))
@@ -391,7 +434,8 @@ function fireworks(dt){
     s.pos[k+2]=s.shape===2?0:r*d*sin(a)
    }
   }
-  s.mesh.material.opacity=Math.min(1,(2.8-s.t)*.73)
+  s.mesh.material.uniforms.life.value=s.t
+  s.mesh.material.uniforms.pixels.value=renderer.domElement.height
   s.geo.attributes.position.needsUpdate=true
  }
 }
@@ -439,6 +483,7 @@ function release(e){
 for(let ev of ['pointerup','pointercancel'])addEventListener(ev,release)
 addEventListener('blur',()=>{keys.clear();release()})
 addEventListener('keydown',e=>{
+ if(touring&&e.code==='Escape'){$('exitFilm').click();return}
  if(!started||book.open||race.active||album.busy)return
  if(viewing){
   if(e.code==='Escape')$('leaveParade').click()
@@ -465,7 +510,16 @@ $('start').onclick=()=>{
  started=true;$('intro').hidden=true;$('hud').hidden=false;sound()
  notice(matchMedia('(pointer:fine)').matches?'WASD 移動　Shift 走る　ドラッグ 視点　E 調べる　M 地図':'左下で歩く　右側をなぞって見回す',5500)
 }
-let night=0,nightTarget=0,watching=false
+let touring=false,night=0,nightTarget=0,watching=false
+const film=cinema(()=>{age=9;finale=9},resolve)
+$('tour').onclick=()=>{
+ sound();freeze();touring=true;film.start();$('intro').hidden=true
+}
+$('exitFilm').onclick=()=>{
+ touring=false;film.stop();grove.stop();resetAngle();finale=0
+ nightTarget=night>.5?1:0;$('clock').textContent=nightTarget?'夕へ':'夜へ'
+ $('start').click()
+}
 const evening=new T.Color(0x86648c),midnight=new T.Color(0x24274d)
 const sunset=new T.Color(0xffc08b),cool=new T.Color(0x9cb8ff)
 function freeze(){release();keys.clear();vx=vz=0}
@@ -497,7 +551,7 @@ $('action').onclick=()=>{
  if(!near)return
  release();keys.clear();vx=vz=0;$('hint').hidden=true
  if(near.id===17){
-  viewing=true;ambience(0,36);viewpoint=0;$('parade').hidden=false;$('hud').hidden=true;return
+  viewing=true;viewpoint=0;$('parade').hidden=false;$('hud').hidden=true;return
  }
  if(near.id===18){grove.call();$('hint').hidden=true;yaw=pi;pitch=-.25;manual=true;return}
  if(near.id===19){yaw=heading=pi;manual=false;pitch=-.12;notice('竹林の先に、蛍の池があります。');return}
@@ -602,7 +656,7 @@ function walk(dt){
  const dist=Math.hypot(x-p.x,z-p.z)
  if(dist>.001)heading=Math.atan2(x-p.x,z-p.z)
  const prev=bob;bob+=dist*4.9
- if(Math.floor(prev/pi)!==Math.floor(bob/pi))tone(p.z>34&&p.z<38?168:108,.102,.038,42)
+ if(Math.floor(prev/pi)!==Math.floor(bob/pi))step(p)
  near=null;let best=4
  for(let a of stalls){
   let dx=a.s*2.76-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),dot=(-dx*sin(yaw)-dz*cos(yaw))/d
@@ -615,7 +669,7 @@ function walk(dt){
  if(p.z>34&&p.z<38)near={id:17}
  if(p.x< -19.5)near={id:11}
  if(p.x>18.5)near={id:2}
- ambience(p.x,p.z)
+
  let loc=p.z>72.1?'蛍の池':p.z>59.9?'風鈴の小径':p.z>50?'月見台':p.x< -19?'灯籠河岸':p.x>19?'櫓広場':p.z>33.94&&p.z<38.06?'朱の橋':p.z>21?'月見坂':p.z<-21?'境内':p.z<-9?'鳥居前':p.z<7?'夜店通り':'表参道'
  if(lastText!==loc){
   lastText=loc
@@ -657,9 +711,14 @@ function camera(dt,t,speed){
  travelerModel.update(t,dt,speed,heading,stairs(p.z,p.x))
  procession(dt)
  if(viewing)travelerModel.root.visible=false
- grove.tick(dt,p,night)
+ if(touring){
+  film.tick(eye,dt)
+  travelerModel.root.visible=false
+  night=nightTarget=film.night
+ }
+ grove.tick(dt,touring?eye.position:p,night)
  if(p.z>72.1&&(speed>.14||keys.has('ArrowLeft')||keys.has('ArrowRight')))grove.stop()
- if(!viewing&&grove.follow(eye,p))travelerModel.root.visible=false
+ if(!viewing&&!touring&&grove.follow(eye,p))travelerModel.root.visible=false
  lightScene(dt);valleyScene.tick(t,eye,dt,night)
  if(watching&&valleyScene.river.finished)$('bank').click()
  if(watching){travelerModel.root.visible=false;valleyScene.river.watch(eye);valleyScene.sky.position.copy(eye.position)}
@@ -667,7 +726,8 @@ function camera(dt,t,speed){
 const drawScene=finish(renderer)
 let prev=performance.now(),slow=0
 function frame(now){
- let dt=Math.min(.1,(now-prev)/1000);prev=now
+ let dt=Math.min(touring?.5:.1,Math.max(0,(now-prev)/1000));prev=now
+ if(touring&&film.done)$('exitFilm').click()
  if(!playing&&dt>.045){slow++}else slow=Math.max(0,slow-1)
  if(slow>25&&renderer.getPixelRatio()>.83){
   renderer.setPixelRatio(Math.max(.82,renderer.getPixelRatio()*.79));slow=0
@@ -676,14 +736,17 @@ function frame(now){
  const wasDone=race.done
  const speed=race.active?race.update(player,dt):started&&!watching&&!viewing?walk(dt):0
  if(race.active){
-  if(race.done){if(!wasDone){age=12;finale=18;pitch=.71;manual=true}}
+  if(race.done){if(!wasDone){resolve();age=12;finale=18;pitch=.71;manual=true}}
   else{pitch+=(-.28-(stairs(player.z)?.23:0)-pitch)*Math.min(1,5*dt);manual=true}
  }
  camera(dt,now/1000,speed||0)
+ eye.updateMatrixWorld();listen(eye,race.done)
  streetLife(now/1000,dt)
  if(viewing)lamp.position.set(mikoshi.position.x+1,8.4,36.38)
+ else if(touring)lamp.position.set(eye.position.x,eye.position.y+1.1,eye.position.z-.8)
  else lamp.position.set(player.x,player.y+2.39,player.z-.9)
  animateBatches();fireworks(dt)
+ wetStreet(renderer,eye,now/1000)
  valleyScene.river.reflect(renderer,eye)
  grove.reflect(renderer,eye)
  drawScene(world,eye);album.afterRender(viewing?'神輿渡御':watching?'灯籠流し':lastText)
@@ -773,7 +836,7 @@ async function loadTown(){
  const {scene}=await new GLTFLoader().loadAsync('sando.glb?v=9',e=>{$('progress').value=18+Math.min(70,e.loaded/(e.total||2560376)*70)})
  mikoshi=scene.getObjectByName('Mikoshi')
  world.add(mikoshi)
- for(const obj of [hemi,sun,valleyScene.sky]){obj.layers.enable(1);obj.layers.enable(2)}
+ for(const obj of [hemi,sun,valleyScene.sky]){obj.layers.enable(1);obj.layers.enable(2);obj.layers.enable(3)}
  mikoshi.traverse(o=>o.layers.enable(1))
  const groups=new Map()
  scene.updateMatrixWorld(true)
@@ -785,13 +848,16 @@ async function loadTown(){
    const m=new T.MeshLambertMaterial({color:src.color,map:src.map,side:src.side,
     emissive:src.emissive,emissiveMap:src.emissiveMap,emissiveIntensity:light})
    surface(geo,src,m,node.name)
+   patina(m,src.name,node.name)
    if(m.map)m.map.anisotropy=4
-   groups.set(geo,{m,matrices:[],pond:/^(Bamboo|HotaruIke|Andon)/.test(node.name),reflective:/^(Kawadoko|Machiya|Chochin|Taikobashi|Hashi|Crossing|Tsukimi|Yagura|Andon)/.test(node.name)})
+   groups.set(geo,{m,matrices:[],street:Math.abs(node.matrixWorld.elements[14])<32||node.name.startsWith("Chochin"),pond:/^(Bamboo|HotaruIke|Andon)/.test(node.name),reflective:/^(Kawadoko|Machiya|Chochin|Taikobashi|Hashi|Crossing|Tsukimi|Yagura|Andon)/.test(node.name)})
   }
   groups.get(geo).matrices.push(node.matrixWorld)
  })
- for(const [geo,{m,matrices,reflective,pond}] of groups){
+ for(const [geo,{m,matrices,reflective,pond,street}] of groups){
   const mesh=new T.InstancedMesh(geo,m,matrices.length)
+  mesh.castShadow=!m.emissive.getHex();mesh.receiveShadow=true
+  if(street)mesh.layers.enable(3)
   if(reflective)mesh.layers.enable(1)
   if(pond)mesh.layers.enable(2)
   matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
@@ -800,8 +866,9 @@ async function loadTown(){
  $('progress').value=95
  frame(performance.now())
  $('progress').value=100
- $('start').textContent='祭りへ行く　→';$('start').disabled=$('challenge').disabled=$('arcades').disabled=false;document.body.classList.add('ready')
+ $('start').textContent='祭りへ行く　→';$('start').disabled=$('challenge').disabled=$('arcades').disabled=$('tour').disabled=false;document.body.classList.add('ready')
 }
+prepare()
 loadTown().catch(error=>{
  console.error(error);$('loading').hidden=true
  $('start').textContent='読み込みに失敗しました。再試行'

@@ -174,7 +174,7 @@ export function riverSurface(world,texture,clock,dusk){
 }
 
 // Only meshes on the water body's reflection layer participate in this pass.
-function reflectionPass(world,layer,level,bounds){
+export function reflectionPass(world,layer,level,bounds){
  const target=new T.WebGLRenderTarget(2,2,{colorSpace:T.SRGBColorSpace})
  const mirror=new T.PerspectiveCamera(),matrix=new T.Matrix4()
  mirror.layers.set(layer)
@@ -191,7 +191,7 @@ function reflectionPass(world,layer,level,bounds){
      lastEye.distanceToSquared(eye.position)<.12&&lastRotation.angleTo(eye.quaternion)<.045)return
   lastEye.copy(eye.position);lastRotation.copy(eye.quaternion);lastTime=time
   renderer.getDrawingBufferSize(size)
-  const scale=Math.min(.68,640/Math.max(size.x,size.y))
+  const scale=Math.min(.68,(layer===3?420:640)/Math.max(size.x,size.y))
   target.setSize(Math.max(1,Math.round(size.x*scale)),Math.max(1,Math.round(size.y*scale)))
   mirror.position.copy(eye.position);mirror.position.y=level*2-eye.position.y
   eye.getWorldDirection(direction).reflect(up)
