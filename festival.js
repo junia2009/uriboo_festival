@@ -1,3 +1,4 @@
+import {sanctuary} from './sanctuary'
 import {palm,flutter,cotton} from './atelier'
 import {advance,gait,sleeveMesh,sleeveMaterial,wrist,approach} from './movement'
 import {koi} from './koi'
@@ -26,9 +27,9 @@ function resize(){
  eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<.85?72:57;eye.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize)
-world.fog=new T.FogExp2(0x86648c,.0108)
-const hemi=new T.HemisphereLight(0xffe6f1,0x9686e4,1.42);world.add(hemi)
-const sun=new T.DirectionalLight(0xffc08b,1.94);sun.position.set(-3,4,-4);world.add(sun)
+world.fog=new T.FogExp2(0x7b8796,.0086)
+const hemi=new T.HemisphereLight(0xc7dbff,0x958481,1.06);world.add(hemi)
+const sun=new T.DirectionalLight(0xffcc97,1.72);sun.position.set(-3,4,-4);world.add(sun)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 renderer.shadowMap.autoUpdate=false
@@ -400,6 +401,7 @@ function procession(dt){
  eye.lookAt(x,7.86,z)
 }
 const valleyScene=valley({world,texture,gradient,rand,box,shape,ball,pole,cube,lit,glow,flat})
+sanctuary(world)
 // Flatten articulated parts into one GPU batch per material and shape.
 const poses=new Map()
 for(let {g,m,parent,list} of batches.values()){
@@ -604,8 +606,8 @@ $('exitFilm').onclick=()=>{
  nightTarget=night>.5?1:0;$('clock').textContent=nightTarget?'夕へ':'夜へ'
  $('start').click()
 }
-const evening=new T.Color(0x86648c),midnight=new T.Color(0x24274d)
-const sunset=new T.Color(0xffc08b),cool=new T.Color(0x9cb8ff)
+const evening=new T.Color(0x7b8796),midnight=new T.Color(0x192941)
+const sunset=new T.Color(0xffcc97),cool=new T.Color(0x9cb8ff)
 function freeze(){release();keys.clear();vx=vz=0}
 const album=memories(view,tone,freeze)
 $('clock').onclick=()=>{
@@ -624,8 +626,8 @@ $('bank').onclick=()=>{
 }
 function lightScene(dt){
  night+=(nightTarget-night)*(1-Math.exp(-dt*1.64))
- hemi.intensity=1.42-.71*night
- sun.color.copy(sunset).lerp(cool,night);sun.intensity=1.94-.97*night
+ hemi.intensity=1.06-.54*night
+ sun.color.copy(sunset).lerp(cool,night);sun.intensity=1.72-1.06*night
  world.fog.color.copy(evening).lerp(midnight,night)
  lamp.intensity=3.85+night*1.35
 }

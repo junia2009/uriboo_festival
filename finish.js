@@ -69,19 +69,21 @@ export function finish(renderer){
    float elevation=clamp((w.z-22.)*.5,0.,6.)+clamp((w.z-38.)*.5,0.,6.);
    float band=exp(-.31*abs(w.y-elevation-1.));
    float density=texture2D(mist,w.xz*.00084+clock*vec2(.00011,.00007)).x;
-   haze+=mix(vec3(.31,.179,.185),vec3(.054,.067,.155),dusk)*band*density;
+   haze+=mix(vec3(.225,.238,.265),vec3(.054,.067,.155),dusk)*band*density;
   }
-  color+=haze*.0021*path;
-  color+=texture2D(glow,v).rgb*vec3(.89,.63,.52);
+  color+=haze*.00138*path;
+  color+=texture2D(glow,v).rgb*vec3(.66,.56,.465);
   // Filmic shoulder, cool shadows and fine luma grain.
-  color*=vec3(1.01,.995,1.);
-  color=color*(1.26+.26*color)/(1.+.73*color);
-  color+=vec3(.0025,.0038,.011)*exp(-6.*color);
+  float luma=dot(color,vec3(.2126,.7152,.0722));
+  color=mix(vec3(luma),color,.84);
+  color*=mix(vec3(.76,.91,1.05),vec3(1.04,1.,.94),smoothstep(.013,.28,luma));
+  color=color*(1.17+.28*color)/(1.+.73*color);
+  color+=vec3(.0012,.0023,.0045)*exp(-6.*color);
   color*=1.-.48*dot(v-.5,v-.5);
   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))+fract(clock*.034)))-.5;
   gl_FragColor=vec4(max(color,vec3(0.)),1.);
   #include <colorspace_fragment>
-  gl_FragColor.rgb+=grain*.014;
+  gl_FragColor.rgb+=grain*.008;
  }`)
  function pass(shader,target){surface.material=shader;renderer.setRenderTarget(target);renderer.render(scene,camera)}
  return function draw(world,eye){
