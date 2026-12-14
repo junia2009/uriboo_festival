@@ -67,6 +67,21 @@ const vertexShader=`varying vec3 p;
   vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;
   gl_Position=projectionMatrix*viewMatrix*w;
  }`
+// Tsukimizaka rises from z=22 to 34. Keep the lower bank under the
+// upper treads, then taper it back inside the two 9.25 m embankments.
+function channel(width,span,rows){
+ const xs=[-width/2,-9.2,-7.8,7.8,9.2,width/2]
+ const geo=new T.PlaneGeometry(width,span,xs.length-1,rows)
+ geo.rotateX(-Math.PI/2)
+ const pos=geo.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const x=xs[i%xs.length],z=pos.getZ(i)
+  pos.setX(i,x)
+  if(Math.abs(x)<8&&z<0)pos.setZ(i,z*4.55/(span*.5))
+ }
+ return geo
+}
+
 export function riverSurface(world,texture,clock,dusk){
  let seed=859
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -75,8 +90,7 @@ export function riverSurface(world,texture,clock,dusk){
  const mirror=reflectionPass(world,1,level,bounds)
  const uniforms={waves:{value:ripples(rand)},clock,dusk,boat:{value:boat}}
  // The bed sits below the surface and rises up the two stone banks.
- const bottom=new T.PlaneGeometry(281,17,1,48)
- bottom.rotateX(-Math.PI/2)
+ const bottom=channel(281,17,48)
  const positions=bottom.attributes.position
  for(let i=0;i<positions.count;i++){
   positions.setY(i,-1.42+1.09*T.MathUtils.smoothstep(Math.abs(positions.getZ(i)),3,8.45))
@@ -109,7 +123,7 @@ export function riverSurface(world,texture,clock,dusk){
   }`
  }))
  bed.position.set(0,level,36);world.add(bed)
- const water=new T.Mesh(new T.PlaneGeometry(280,16.45),new T.ShaderMaterial({
+ const water=new T.Mesh(channel(280,16.45,2),new T.ShaderMaterial({
   uniforms:{...uniforms,...mirror.uniforms},
   transparent:true,depthWrite:true,vertexShader,
   fragmentShader:common+`
@@ -146,7 +160,11 @@ export function riverSurface(world,texture,clock,dusk){
     #include <colorspace_fragment>
    }`
  }))
- water.rotation.x=-Math.PI/2;water.position.set(0,level,36);water.renderOrder=-5;world.add(water)
+ water.position.set(0,level,36);water.renderOrder=-5;world.add(water)
+ // Close the open space below the thin stone treads at the river end.
+ const footing=new T.Mesh(new T.BoxGeometry(5.8,5.7,2.9),new T.MeshLambertMaterial({color:0x383341}))
+ footing.position.set(0,1.46,32.54)
+ footing.layers.enable(1);world.add(footing)
  return (renderer,eye,vessel)=>{
   if(vessel.visible)boat.copy(vessel.position)
   else boat.set(500,0,0)

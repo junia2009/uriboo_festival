@@ -45,3 +45,26 @@ eye.position.set(0,13.6,73);eye.lookAt(0,12,78)
 pond.tick(3,1.2,1);pond.reflect(renderer,eye)
 assert.equal(passes,2);assert.equal(current,original)
 console.log('川底の深さ、鏡像の位置と水面下の除外、描画範囲を確認')
+
+// Sample the full approach, not just the two banks. Both the bed and
+// surface used to rise through the steps around z=28..30.
+const {height,valid}=await import('data:text/javascript;base64,'+
+ (await import('node:fs')).readFileSync(new URL('../route.js',import.meta.url)).toString('base64'))
+world.updateMatrixWorld()
+const ray=new T.Raycaster()
+for(const x of [-25,-19.4,-12,-3,-2.36,0,2.36,3,12,19.4,25]){
+ for(let i=220;i<=500;i++){
+  const z=i/10
+  if(!valid(x,z))continue
+  ray.set(new T.Vector3(x,16,z),new T.Vector3(0,-1,0))
+  for(const hit of ray.intersectObjects(world.children,false)){
+   assert(hit.point.y<height(z,x)-.2,'水路と通路の干渉 x='+x+' z='+z)
+  }
+ }
+}
+for(const x of [-30,-12,0,12,30]){
+ ray.set(new T.Vector3(x,16,36),new T.Vector3(0,-1,0))
+ assert(ray.intersectObject(water).length>0)
+ assert(ray.intersectObject(bed).length>0)
+}
+console.log('月見坂・橋・両岸で水面、川底、基礎が歩行面より低いことを確認')

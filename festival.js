@@ -423,12 +423,14 @@ function move(e){
   let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,k=Math.max(34,Math.hypot(x,y))
   mx=x/k;my=y/k;$('knob').style.transform='translate('+mx*34+'px,'+my*34+'px)'
  }else if(look&&look.id===e.pointerId){
+  if(!look.dragging&&Math.hypot(e.clientX-look.x,e.clientY-look.y)<6)return
+  look.dragging=true
   yaw-=(e.clientX-look.x)*.0054;pitch=T.MathUtils.clamp(pitch-(e.clientY-look.y)*.0045,-1.13,1.22)
   manual=true;look.x=e.clientX;look.y=e.clientY
  }
 }
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick=e.pointerId;move(e)}
-view.onpointerdown=e=>{grove.stop();view.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}}
+view.onpointerdown=e=>{if(look)return;grove.stop();view.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}}
 addEventListener('pointermove',move)
 function release(e){
  if(!e||e.pointerId===stick){stick=null;mx=my=0;$('knob').style.transform=''}
@@ -456,7 +458,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM')$('place').click()
  if(e.code==='KeyR')resetAngle()
 })
-function resetAngle(){grove.stop();yaw=0;manual=false;pitch=-.12}
+function resetAngle(){grove.stop();release();first=false;$('lens').textContent='主観';yaw=0;manual=false;pitch=-.12}
 $('north').onclick=resetAngle
 addEventListener('keyup',e=>keys.delete(e.code))
 $('start').onclick=()=>{

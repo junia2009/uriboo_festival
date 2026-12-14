@@ -72,11 +72,13 @@ export function buildRiver(world,texture,rand,cube,flat){
    clock.value=t;dusk.value=night
    boats.forEach((g,i)=>{
     g.x-=dt*g.speed;if(g.x< -62)g.x+=124
+    // Follow the narrowed channel without clipping the bridge posts.
+    const z=g.z+Math.max(0,32.06-g.z)*(1-T.MathUtils.smoothstep(Math.abs(g.x),9.5,15))
     const y=4.069+.012*sin(1.9*t+i)
     for(const {mesh,y:dy,w,h,d,map} of pieces){
-     temp.position.set(g.x,y+dy,g.z)
+     temp.position.set(g.x,y+dy,z)
      temp.scale.set(w,h,d)
-     if(map)temp.rotation.y=Math.atan2(eye.position.x-g.x,eye.position.z-g.z)
+     if(map)temp.rotation.y=Math.atan2(eye.position.x-g.x,eye.position.z-z)
      else temp.rotation.set(.025*sin(t+i),.13*t+i,.021*cos(t+i))
      temp.updateMatrix();mesh.setMatrixAt(i,temp.matrix)
     }
