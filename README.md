@@ -1,4 +1,4 @@
-# 宵祭り ｜ うりぼう神社
+# うりぼう夏まつり
 
 [参道を歩く](https://junia2009.github.io/uriboo_festival/)
 

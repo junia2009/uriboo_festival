@@ -1,7 +1,7 @@
 // Pages replaces the release token on each deployment.
 const prefix = 'uriboo-festival:'
 const version = prefix + '__RELEASE__'
-const assets = ['index.html', 'score.wav?v=3', 'app.js?v=25', 'sando.glb?v=9', 'manifest.webmanifest?v=26',
+const assets = ['index.html', 'score.wav?v=3', 'app.js?v=27', 'sando.glb?v=9', 'manifest.webmanifest?v=27',
   'icon-32.png?v=26', 'icon-maskable.png?v=26', 'icon-180.png?v=26', 'icon-192.png?v=26', 'icon-512.png?v=26']
 const root = self.registration.scope
 const urls = new Set(assets.map(path => new URL(path, root).href))

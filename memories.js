@@ -41,8 +41,8 @@ export function memories(view,tone,freeze){
     if(!file)return
     releaseImage();src=URL.createObjectURL(file)
     $('shot').src=src;$('saveShot').href=src
-    $('saveShot').download='宵祭り-'+location+'-'+Date.now()+'.jpg'
-    $('shotTitle').textContent='宵祭り　／　'+location
+    $('saveShot').download='うりぼう夏まつり-'+location+'-'+Date.now()+'.jpg'
+    $('shotTitle').textContent='うりぼう夏まつり　／　'+location
     photo.showModal()
    },'image/jpeg',.95)
   }

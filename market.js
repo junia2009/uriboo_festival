@@ -73,7 +73,7 @@ export function market(world,stalls,texture,shadow){
    c.strokeStyle='#a2321c';c.lineWidth=3;c.strokeRect(7,7,130,530)
    c.textAlign='center';c.font='bold '+Math.min(95,410/word.length)+'px serif';c.fillStyle='#39211d'
    Array.from(word).forEach((ch,j)=>c.fillText(ch,72,266+(j-(word.length-1)/2)*Math.min(101,421/word.length)))
-   c.fillStyle='#ad3227';c.fillRect(48,463,48,48);c.fillStyle='#fff0bc';c.font='bold 37px serif';c.fillText('宵',72,501)
+   c.fillStyle='#ad3227';c.fillRect(48,463,48,48);c.fillStyle='#fff0bc';c.font='bold 37px serif';c.fillText('祭',72,501)
   })
   return labels[word]=new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x906a42})
  }
@@ -117,7 +117,7 @@ export function market(world,stalls,texture,shadow){
    for(let i=0;i<2;i++){
     const u=sign*(.8+i*.302)
     box(0x96613b,5.064,1.654,u,.038,.74,.214)
-    board(sign===-1?menu[id][1+i]:[id===0?'金魚':id===7?'清涼':id<8&&id!==2?'名物':'腕だめし','宵祭り'][i],5.041,1.655,u,.192,.714)
+    board(sign===-1?menu[id][1+i]:[id===0?'金魚':id===7?'清涼':id<8&&id!==2?'名物':'腕だめし','夏祭り'][i],5.041,1.655,u,.192,.714)
     add(stick,matte,0xc09b61,5.06,2.047,u,.005,.154,.005)
    }
    const x=2.763,u=sign*2.09

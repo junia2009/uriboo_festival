@@ -57,7 +57,7 @@ export function buildRiver(world,texture,rand,cube,flat){
    c.fillStyle=fill;c.fillRect(0,0,512,640)
    c.strokeStyle='#b24a29';c.lineWidth=4;c.strokeRect(20,22,472,596);c.strokeRect(29,31,454,578)
    c.fillStyle='#862728';c.textAlign='center';c.textBaseline='middle';c.font='bold 35px serif'
-   c.fillText('✿　宵 祭 り　✿',256,87)
+   c.fillText('✿　うりぼう夏まつり　✿',256,87)
    const chars=Array.from(message)
    const lines=chars.length<=6?[chars]:[chars.slice(0,6),chars.slice(6)]
    c.font='bold 64px serif';c.fillStyle='#48232b'

@@ -93,7 +93,7 @@ const pool=new T.MeshBasicMaterial({map:texture(512,512,(c,w,h)=>{
 }),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 function light(x,z,w,h){shape(flat,pool,0x563526,x,.012,z,w,h,1,-pi/2)}
 const timber=0x41232a
-const pennants=['奉納','宵祭り','納涼'].map(label=>texture(128,448,c=>{
+const pennants=['奉納','夏祭り','納涼'].map(label=>texture(128,448,c=>{
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=c.strokeStyle='#ffedbf'
  c.lineWidth=4;c.beginPath();c.arc(64,66,44,0,2*pi);c.stroke()
  c.font='bold 67px serif';c.fillText('祭',64,68)
@@ -604,7 +604,7 @@ let age=10,finale=0,shellNo=0,rainbow=0
 function fireworks(dt){
  rainbow=Math.max(0,rainbow-dt)
  age+=dt;finale=Math.max(0,finale-dt)
- if(age>(finale?(finale<4?.43:.86):6.5)){
+ if(age>(finale?(finale<4?.43:.86):(!started&&!touring?2.35:6.5))){
   age=0
   const s=shells[shellNo++%shells.length]
   s.mesh.position.set(finale?sin(shellNo*2.4)*(touring?Math.min(11,eye.aspect*12):15):rand()*24-12,21+rand()*9,-45)
@@ -1116,7 +1116,7 @@ async function loadTown(){
  $('progress').value=95
  frame(performance.now())
  $('progress').value=100
- $('start').textContent='祭りへ行く　→';$('start').disabled=$('challenge').disabled=$('arcades').disabled=$('tour').disabled=false;document.body.classList.add('ready')
+ $('start').textContent='お祭りに行く　→';$('start').disabled=$('challenge').disabled=$('arcades').disabled=$('tour').disabled=false;document.body.classList.add('ready')
 }
 prepare()
 loadTown().catch(error=>{
