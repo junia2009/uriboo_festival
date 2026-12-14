@@ -20,22 +20,59 @@ function skin(rows,columns,point){
 function skull(a,y){
  const r=Math.sqrt(Math.max(0,1-((y-.009)/.155)**2))
  const jaw=T.MathUtils.smoothstep(-y,.018,.142)
- const x=.114*r*(1-.148*jaw)*sin(a)
- return [x,y,.129*r*cos(a)+.055*jaw]
+ const x=.114*r*(1-.207*jaw)*sin(a)
+ return [x,y,.129*r*cos(a)+.047*jaw+.02*jaw**9]
 }
-const face=skin(50,80,(a,v)=>{
+// Heights are local to the unscaled body. Keep a single pivot for the skull,
+// ears, hair and ornaments, with the neck attached to the shoulders.
+export const headHeight=1.558
+export const adultHead=.735
+export const childHead=.94
+function neck(){
+ const shade=[]
+ const geo=skin(18,36,(a,t)=>{
+  const y=1.345+.167*t
+  const root=1-T.MathUtils.smoothstep(t,.05,.52)
+  const radius=.041+.042*root+.009*t*t
+  const occlusion=1-.42*T.MathUtils.smoothstep(t,.48,.94)-.17*root
+  shade.push(occlusion,occlusion*.955,occlusion*.933)
+  const tendon=.0021*bell(abs(a)-.71-.48*t,0,.18,1)
+  return [(radius+tendon)*sin(a),y,(radius*.957+tendon)*cos(a)-.009+.011*t]
+ })
+ geo.setAttribute('color',new T.Float32BufferAttribute(shade,3))
+ return geo
+}
+// The sagittal curve changes direction at the brow, radix, nose, upper and
+// lower lips, labiomental crease and chin. Blend into the cheeks by width.
+const contour=[
+ [-.146,.067],[-.136,.095],[-.12,.11],[-.108,.113],[-.091,.111],
+ [-.077,.121],[-.069,.12],[-.063,.124],[-.052,.12],[-.046,.126],
+ [-.039,.141],[-.034,.148],[-.028,.147],[-.009,.132],[.006,.125],[.024,.132],
+ [.051,.125],[.077,.116]
+]
+function profile(y){
+ const i=contour.findIndex(p=>y<=p[0])
+ if(i<=0)return contour[0][1]
+ const [a,x]=contour[i-1],[b,z]=contour[i]
+ const t=(y-a)/(b-a)
+ const l=contour[Math.max(i-2,0)],r=contour[Math.min(i+1,contour.length-1)]
+ const m=(z-l[1])/(b-l[0]),n=(r[1]-x)/(r[0]-a)
+ return x+(z-x)*t*t*(3-2*t)+(b-a)*t*(1-t)*(m*(1-t)-n*t)
+}
+const face=skin(96,88,(a,v)=>{
  const y=.31*v-.146
  let [x,,z]=skull(a,y)
- if(abs(a)<1.53){
+ if(abs(a)<1.55&&y<.077){
   const l=abs(x)
-  // Softer socket contours, lids, a continuous bridge and rounded nose tip.
-  z+=.006*bell(l-.065,y+.028,.037,.031)
-  z-=.005*bell(l-.042,y,.039,.022)
-  z+=.006*bell(l-.043,y,.023,.012)+.003*bell(l-.045,y-.024,.04,.014)
-  z+=.015*bell(x,y+.014,.014,.038)+.014*bell(x,y+.038,.015,.013)
-  z+=.004*bell(l-.014,y+.042,.009,.007)
-  z+=.007*bell(x,y+.068,.029,.014)-.0015*bell(x,y+.055,.005,.009)
-  z+=.008*bell(x,y+.106,.038,.024)
+  const nose=bell(0,y+.023,1,.035)
+  const width=.048-.032*nose
+  const front=1-T.MathUtils.smoothstep(y,.048,.077)
+  const delta=profile(y)-skull(0,y)[2]
+  z+=front*delta*bell(x,0,width,1)*(1-T.MathUtils.smoothstep(abs(a),.89,1.55))
+  z+=.005*bell(l-.063,y+.029,.028,.031)
+  z-=.009*bell(l-.046,y-.003,.029,.018)
+  z+=.007*bell(l-.043,y+.002,.021,.01)+.004*bell(l-.044,y-.023,.038,.014)
+  z+=.007*bell(l-.015,y+.041,.008,.006)
  }
  return [x,y,z]
 })
@@ -52,7 +89,7 @@ function complexion(c,w,h,style){
  const ellipse=(x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,PI*2);c.fill()}
  // Soft occlusion under the hairline and the jaw, pigment around the temples.
  tint(0,-81,1.74,59,'#59312a81')
- tint(0,133,1.48,42,'#6b322862')
+ tint(0,133,1.48,31,'#6b322862')
  for(let i=0;i<950;i++){
   const x=1.15*sin(i*73.13),y=27+62*sin(i*3.781)
   ellipse(x,y,.002+(i%4)*.001,.49,i%2?'#a1473215':'#ffe8c52a')
@@ -61,12 +98,12 @@ function complexion(c,w,h,style){
  tint(0,87,.28,12,'#a85b463b')
  for(let side of [-1,1]){
   c.save();c.scale(side,1)
-  tint(.57,26,.38,24,style?'#ef907b4d':'#f0787967')
+  tint(.57,26,.35,22,style?'#ef907b4d':'#f0787967')
   tint(.4,-8,.31,15,'#aa665055')
   tint(.124,40,.074,7,'#c46d5459')
   ellipse(.092,44,.032,1.6,'#985443')
   // Irises share a light direction even though the outlines are mirrored.
-  const lid=style?16:20
+  const lid=style?15:17
   c.beginPath();c.moveTo(.158,2)
   c.bezierCurveTo(.275,-lid*.81,.51,-lid*.72,.612,0)
   c.bezierCurveTo(.502,12,.295,12,.158,2)
@@ -265,7 +302,7 @@ export function portraits(texture){
  })
  const solo=faces[0].clone()
  solo.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light)}
- return {face,faces,hairGeo,hairMat,solo,bun:chignon(),band:hachimaki()}
+ return {neck:neck(),face,faces,hairGeo,hairMat,solo,bun:chignon(),band:hachimaki()}
 }
 
 // Printed cotton, brocade and shibori. Each pattern wraps around the garment.

@@ -1,10 +1,41 @@
+import {headHeight,adultHead} from './portraits'
 import {palm,flutter,cotton,brocade,ribbon,cord} from './atelier'
 import {advance,gait,sleeveMesh,sleeveMaterial,wrist} from './movement'
 import * as T from 'three'
 const {sin,cos,PI}=Math
+// A continuous band around the nape, crossing over the chest and tucking
+// under the obi. Follow the actual shoulder radii, including the folds.
+function collar(side){
+ const g=new T.PlaneGeometry(1,1,8,50),p=g.attributes.position,colors=[]
+ const front=new T.CatmullRomCurve3([
+  [.069,1.409,.004],[.065,1.4,-.053],[.051,1.375,-.115],
+  [.033,1.348,-.15],[.012,1.315,-.167],[-.033,1.24,-.156],
+  [-.075,1.17,-.132],[-.104,1.09,-.109],[-.106,1.065,-.097]
+ ].map(([x,y,z])=>new T.Vector3(side*x,y,z)))
+ for(let i=0;i<p.count;i++){
+  const u=p.getX(i),v=.5-p.getY(i),t=(v-.24)/.76
+  const r=.069+u*.041
+  if(t<0){
+   const a=v/.24*PI*.5
+   p.setXYZ(i,side*r*sin(a),1.409-u*.029,.004+r*.85*cos(a))
+  }else{
+   const q=front.getPoint(t)
+   const shoulder=T.MathUtils.smoothstep(t,0,.42)
+   q.x+=side*u*.045
+   q.y-=u*.029
+   q.z+=shoulder*(side*u*.024*sin(t*4-1.8)-.003*cos(u*PI)-.005*(side+1))
+   p.setXYZ(i,q.x,q.y,q.z)
+  }
+  const c=u<-.34?[.97,.81,.55]:u>.32?[.011,.024,.068]:[.044,.134,.219]
+  colors.push(...c)
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.computeVertexNormals()
+ return g
+}
 export function traveler(world,texture,shadow,faces){
  const root=new T.Group(),body=new T.Group(),head=new T.Group(),feet=[],sleeves=[],hands=[],bends=[],legs=[]
- root.add(body);body.add(head);head.position.y=1.53;world.add(root)
+ root.add(body);body.add(head);head.position.set(0,headHeight,-.011);head.scale.set(.62,adultHead/1.1,.636);world.add(root)
  const fabric=texture(512,512,c=>{
   c.fillStyle='#142e61';c.fillRect(0,0,512,512)
   for(let j=0;j<19;j++)for(let i=-1;i<7;i++){
@@ -45,10 +76,11 @@ export function traveler(world,texture,shadow,faces){
  profile(body,cotton(cloth,folds),0,[[.225,.145],[.235,.18],[.23,.25],[.22,.34],[.208,.43],[.202,.55],[.204,.66],[.21,.76],[.212,.87],[.163,1],[.2,1.23],[.218,1.315],[.185,1.36],[.078,1.407]],.744,.039)
  profile(body,obi,0,[[.208,.882],[.208,1.063],[.191,1.09]],.78)
  for(let y of [.905,.987,1.001,1.065])profile(body,gold,y,[[.211,0],[.211,.009]],.79)
+ const edging=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  for(let k of [-1,1]){
   part(body,brocade(k),silk,0,.99,.193)
   part(body,ribbon(k),silk,0,0,0)
-  part(body,box,0xffefd0,k*.058,1.247,-.147,.034,.288,.018).rotation.z=-k*.49
+  part(body,collar(k),edging,0,0,0)
   const arm=new T.Group();body.add(arm);sleeves.push(arm);arm.position.set(k*.184,1.308,0)
   const bend={value:0};bends.push(bend)
   part(arm,sleeveMesh(),sleeveMaterial(cloth,bend),0,0,0)
@@ -63,7 +95,7 @@ export function traveler(world,texture,shadow,faces){
  ball(body,obi,0,1.013,.229,.051,.054,.035)
  part(body,cord(),new T.MeshPhongMaterial({color:gold,specular:0xffc184,shininess:22}),0,1.013,.265)
  ball(body,gold,0,1.013,.269,.014,.014,.012)
- ball(body,skin,0,1.408,0,.076,.111,.079)
+ part(body,faces.neck,handSkin,0,0,0).rotation.y=PI
  const portrait=new T.Group()
  head.add(portrait);portrait.rotation.y=PI
  const skinMat=faces.solo
@@ -72,8 +104,8 @@ export function traveler(world,texture,shadow,faces){
  const locks=faces.hairMat.clone();locks.color.setHex(0x352235)
  part(portrait,faces.hairGeo[0],locks,0,0,0,1.12,1.1,1.08)
  for(let k of [-1,1]){
-  ball(head,skin,k*.128,-.02,0,.022,.038,.024)
-  ball(head,gold,k*.135,-.059,0,.009,.016,.009)
+  ball(head,skin,k*.123,-.019,-.002,.017,.032,.019)
+  ball(head,gold,k*.129,-.053,-.003,.007,.012,.007)
  }
  part(portrait,faces.bun,locks,0,.133,-.117,1.17,1.14,1.14)
  part(head,box,gold,-.046,.15,.157,.41,.012,.014).rotation.z=.21
@@ -102,7 +134,9 @@ export function traveler(world,texture,shadow,faces){
   body.position.set(shift,lift+.004*sin(t*2),0)
   body.rotation.set(-.035*weight-.05*run,swing*.104,.36*shift)
   head.rotation.y=.091*swing+.068*sin(.96*t)
-  head.rotation.x=sloped?.095:.028*sin(1.33*t)
+  // Local forward is -Z. Positive X looks up, so lower the chin going downhill.
+  const inclination=sloped?-.142*cos(root.rotation.y):-.021
+  head.rotation.x+=(inclination+.016*sin(1.33*t)-head.rotation.x)*(1-Math.exp(-dt*7))
   sub.rotation.x=-PI/2+(sloped?-.464:0)
   for(let i=0;i<2;i++){
    const side=i?1:-1,f=motion.feet[i],leg=legs[i]

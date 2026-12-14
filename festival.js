@@ -1,3 +1,4 @@
+import {headHeight,adultHead,childHead} from './portraits'
 import {parties,companionPath,parade,makeParty} from './visitors'
 import {resolution} from './exposure'
 import {sanctuary} from './sanctuary'
@@ -244,11 +245,12 @@ function person(x,z,angle,walk=false,vendor=false,carry=false,guest=null){
    for(let j of [-1,1])shape(finger,matte,obi,j*.025,.092,.044,.01,.009,.05,0,-j*.52)
   }
  }
- const head=group(0,1.544,0)
- ball(skin,0,-.132,-.011,.063,.102,.067)
+ parent=body
+ shape(faces.neck,handSkin,skin,0,0,0,1,1,1)
+ const head=group(0,headHeight,.011)
  const cut=guest?(mens?1:coat==='bob'?2:0):carry||vendor&&style%3!==0?1:(style%4===0?2:0)
  const breadth=kid?1.08:mens?1.04+.014*(style%4):.94+.033*(style%4)
- if(kid)head.scale.setScalar(1.19)
+ head.scale.setScalar(kid?childHead:adultHead)
  if(elder){
   for(const k of [-1,1]){
    shape(rim,matte,0x443428,k*.05,-.003,.131,1,.78,1,0,k*.31)
@@ -361,7 +363,7 @@ function streetLife(t,dt){
   body.rotation.x=(vendor?.063+.07*welcome:.026*weight)
   body.rotation.z=.014*breath+.48*shift
   body.position.set(shift,.0045*breath+lift,.0)
-  head.position.set(0,1.539,0).applyQuaternion(body.quaternion).add(body.position)
+  head.position.set(0,headHeight,.011).applyQuaternion(body.quaternion).add(body.position)
   for(let i=0;i<2;i++){
    const k=i?1:-1,f=gaitState.feet[i]
    const shoe=a.ankles[i]
@@ -472,7 +474,7 @@ function procession(dt){
   p.rotation.y+=(target-p.rotation.y)*Math.min(1,dt*7)
   const step=sin(beat+.2*offset)*(.12+.35*Math.abs(cos(phase)))
   const lift=bounce+offset*mikoshi.rotation.z-side*.49*mikoshi.rotation.x
-  body.position.y=lift;head.position.y=1.544+lift
+  body.position.y=lift;head.position.y=headHeight+lift
   head.rotation.y=.15*sin(beat+offset);head.rotation.x=.08*cos(beat)
   for(let k=0;k<2;k++){
    legs[k].rotation.x=k?step:-step
