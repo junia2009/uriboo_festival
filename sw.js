@@ -1,0 +1,35 @@
+// Pages replaces the release token on each deployment.
+const prefix = 'uriboo-festival:'
+const version = prefix + '__RELEASE__'
+const assets = ['index.html', 'app.js?v=9', 'sando.glb?v=9', 'manifest.webmanifest',
+  'icon-180.png', 'icon-192.png', 'icon-512.png']
+const root = self.registration.scope
+const urls = new Set(assets.map(path => new URL(path, root).href))
+
+// Install the whole game atomically. Leave active sessions on the old build.
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(version).then(cache =>
+    cache.addAll([...urls].map(url => new Request(url, {cache:'reload'})))))
+})
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key !== version) await caches.delete(key)
+    }
+    await self.clients.claim()
+  })())
+})
+
+self.addEventListener('fetch', event => {
+  const req = event.request
+  if (req.method !== 'GET' || req.headers.has('range')) return
+  const url = new URL(req.url)
+  if (req.mode === 'navigate') {
+    url.search = ''
+    if (url.href === root) url.pathname += 'index.html'
+  }
+  if (!urls.has(url.href)) return
+  event.respondWith(caches.open(version).then(async cache =>
+    (await cache.match(url.href)) || fetch(req)))
+})

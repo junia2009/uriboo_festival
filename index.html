@@ -1,4 +1,11 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>宵祭り ｜ うりぼう神社</title>
+<meta name="theme-color" content="#15172b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="宵祭り">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" sizes="192x192" href="./icon-192.png">
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 body{margin:0;background:#15172b;color:#fff6dc;font:16px "Yu Mincho","Hiragino Mincho ProN",serif;overflow:hidden}
@@ -130,9 +137,12 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 #parade #cheer{background:#a43326}
 #book #toGrove{background:#20444a}
 #book #toBridge{background:#752730}
+#offlineReady{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;font:12px sans-serif;letter-spacing:.08em;color:#ffeac5;pointer-events:none}
+@media(max-height:480px){#offlineReady{bottom:5px;font-size:10px}}
 </style>
 <canvas id="view"></canvas>
 <div id="intro">
+ <span id="offlineReady" role="status"></span>
  <div class="heading"><small>うりぼう神社　夏季例大祭</small><h1>宵祭り</h1><div class="roman">Y O I M A T S U R I</div></div>
  <div id="entry"><button disabled id="start">灯りをともしています</button><button id="challenge" disabled>灯送りに挑戦</button><button id="arcades" disabled>屋台で遊ぶ　九種</button></div>
 </div>
@@ -164,4 +174,14 @@ progress::-webkit-progress-bar{background:#633545}progress::-webkit-progress-val
 <div id="loading"><svg viewBox="0 0 92 116" width="83" height="105" fill="none" stroke="#ffbb78" stroke-width="2"><path d="M46 0v21M29 21h34M29 97h34M46 97v19"/><rect x="16" y="23" width="60" height="72" rx="27" fill="#b53c2c"/><path d="M20 40h52M16 50h60M16 60h60M16 70h60M20 80h52"/><circle cx="46" cy="59" r="20" fill="#ffd794"/><text x="46" y="68" text-anchor="middle" font-size="25" stroke="none" fill="#9c2f24">祭</text></svg><p>灯りをともしています</p><progress id="progress" max="100" value="6"></progress></div>
 <dialog id="book"><h2>祭り帳</h2><button id="toBridge">神輿を追う</button> <button id="toGrove">風鈴の小径へ</button><p>店を選ぶと、その屋台から始められます。<br>上級をクリアすると「皆伝」が付きます。</p><div id="list"></div><p>祭り印4つで境内の大花火、8つで倍の長さの花火大会。記録はこのブラウザに残ります。</p><button id="raceBook" style="background:#472035;color:white">灯送りに挑戦</button> <button id="closeBook">散策に戻る</button></dialog>
 <div id="overlay" hidden><article><h2 id="title"></h2><p id="rules"></p><canvas id="board" width="720" height="800"></canvas><p id="score"></p><button id="back">店を出る</button> <button id="mode">上級に挑戦</button> <button id="go">遊ぶ</button></article></div>
-<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=9";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script></html>
+<script>if(document.getElementById("view").getContext("webgl2",{antialias:false})){const script=document.createElement("script");script.src="app.js?v=9";document.body.appendChild(script)}else{document.getElementById("loading").hidden=true;document.getElementById("intro").textContent="WebGL 2 対応のブラウザで開いてください。" }</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'})
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => { document.getElementById('offlineReady').textContent = '✓ オフラインでも遊べます' })
+      .catch(error => console.warn('オフライン用の保存を開始できませんでした', error))
+  })
+}
+</script></html>
