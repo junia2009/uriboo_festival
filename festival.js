@@ -1,3 +1,4 @@
+import {resolution} from './exposure'
 import {sanctuary} from './sanctuary'
 import {palm,flutter,cotton} from './atelier'
 import {advance,gait,sleeveMesh,sleeveMaterial,wrist,approach} from './movement'
@@ -21,8 +22,9 @@ const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos}=Math
 let seed=72
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
 const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:false}),world=new T.Scene(),eye=new T.PerspectiveCamera(66,1,.047,235)
+const quality=resolution()
 function resize(){
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(1440000/(innerWidth*innerHeight))))
+ renderer.setPixelRatio(quality.reset(innerWidth,innerHeight,devicePixelRatio))
  renderer.setSize(innerWidth,innerHeight,false)
  eye.aspect=innerWidth/innerHeight;eye.fov=eye.aspect<.85?72:57;eye.updateProjectionMatrix()
 }
@@ -809,15 +811,14 @@ function camera(dt,t,speed){
  if(watching){travelerModel.root.visible=false;valleyScene.river.watch(eye);valleyScene.sky.position.copy(eye.position)}
 }
 const drawScene=finish(renderer)
-let prev=performance.now(),slow=0
+let prev=performance.now()
 function frame(now){
- let dt=Math.min(touring?.5:.1,Math.max(0,(now-prev)/1000));prev=now
+ const elapsed=Math.max(0,(now-prev)/1000);prev=now
+ let dt=Math.min(touring?.5:.1,elapsed)
  if(touring&&film.done)$('exitFilm').click()
- if(!playing&&dt>.045){slow++}else slow=Math.max(0,slow-1)
- if(slow>25&&renderer.getPixelRatio()>.83){
-  renderer.setPixelRatio(Math.max(.82,renderer.getPixelRatio()*.79));slow=0
- }
  if(!playing&&!book.open&&!$('compose').open&&!$('print').open){
+ const ratio=quality.tick(elapsed)
+ if(ratio)renderer.setPixelRatio(ratio)
  const wasDone=race.done
  const speed=race.active?race.update(player,dt):started&&!watching&&!viewing?walk(dt):0
  if(race.active){
@@ -839,7 +840,7 @@ function frame(now){
  wetStreet(renderer,eye,now/1000)
  valleyScene.river.reflect(renderer,eye)
  grove.reflect(renderer,eye)
- drawScene(world,eye);album.afterRender(viewing?'神輿渡御':watching?'灯籠流し':lastText)
+ drawScene(world,eye,dt);album.afterRender(viewing?'神輿渡御':watching?'灯籠流し':lastText)
  }
  requestAnimationFrame(frame)
 }
@@ -877,17 +878,19 @@ function surface(geo,src,m,name){
   m.color.set(0xffffff);m.map=riverStone;m.vertexColors=true
   return
  }
- if(src.name==='Andesite'||src.name==='Deck'){
+ if(src.name==='Andesite'){
   const pos=geo.getAttribute('position'),arr=[]
   for(let i=0;i<pos.count;i++)arr.push(pos.getX(i)/5,pos.getZ(i)/5+pos.getY(i)*.1)
   const pavement=stone.clone();pavement.repeat.set(1,1);pavement.needsUpdate=true
   geo.setAttribute('uv',new T.Float32BufferAttribute(arr,2));m.map=pavement;m.color.set(0xffedee)
  }
- if(['Cedar','Cypress','Hinoki','Shimenawa'].includes(src.name)){
+ if(['Deck','Cedar','Cypress','Hinoki','Shimenawa'].includes(src.name)){
   const pos=geo.getAttribute('position'),arr=[]
+  const deck=/^(Hashi|Crossing)/.test(name)
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
-   arr.push(y*.26+z*.43,x*2+y*.15+.04*sin(z*10+y*4))
+   if(deck)arr.push(x*.18,z*1.9+.024*sin(x*5+z*7))
+   else arr.push(y*.26+z*.43,x*2+y*.15+.04*sin(z*10+y*4))
   }
   geo.setAttribute('uv',new T.Float32BufferAttribute(arr,2));m.map=grain
  }
