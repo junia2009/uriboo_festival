@@ -1,8 +1,26 @@
-import {headHeight,adultHead} from './portraits'
+import {headHeight} from './portraits'
 import {palm,flutter,cotton,brocade,ribbon,cord} from './atelier'
 import {advance,gait,sleeveMesh,sleeveMaterial,wrist} from './movement'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math
+// Use the same cross sections for the yukata and both lapels. Keep the
+// neckline wide enough for the neck, taper the chest and leave room at the hem.
+function fit(g){
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i),neck=T.MathUtils.smoothstep(y,1.34,1.412)
+  const skirt=1-T.MathUtils.smoothstep(y,.7,.98)
+  const shoulder=T.MathUtils.smoothstep(y,1.2,1.32)
+  const width=.778+.052*skirt-.058*shoulder+.24*neck
+  const depth=.779+.07*skirt-.012*shoulder+.195*neck
+  const x=p.getX(i)*width
+  const slope=.028*T.MathUtils.smoothstep(Math.abs(x),.048,.165)*shoulder
+  p.setXYZ(i,x,y-slope,p.getZ(i)*depth)
+ }
+ g.computeVertexNormals()
+ return g
+}
 // A continuous band around the nape, crossing over the chest and tucking
 // under the obi. Follow the actual shoulder radii, including the folds.
 function collar(side){
@@ -35,7 +53,7 @@ function collar(side){
 }
 export function traveler(world,texture,shadow,faces){
  const root=new T.Group(),body=new T.Group(),head=new T.Group(),feet=[],sleeves=[],hands=[],bends=[],legs=[]
- root.add(body);body.add(head);head.position.set(0,headHeight,-.011);head.scale.set(.62,adultHead/1.1,.636);world.add(root)
+ root.add(body);body.add(head);head.position.set(0,headHeight+.003,-.021);head.scale.set(.694,.72,.707);world.add(root)
  const fabric=texture(512,512,c=>{
   c.fillStyle='#142e61';c.fillRect(0,0,512,512)
   for(let j=0;j<19;j++)for(let i=-1;i<7;i++){
@@ -67,34 +85,43 @@ export function traveler(world,texture,shadow,faces){
    const f=1+fold*sin(9*a+pos.getY(i)*3)
    pos.setXYZ(i,pos.getX(i)*f,pos.getY(i),pos.getZ(i)*f)
   }
-  geo.computeVertexNormals()
+  if(fold)fit(geo)
   return part(g,geo,col,0,y,0,1,1,scale)
  }
  const folds=new T.Vector4()
  const handSkin=new T.MeshLambertMaterial({color:skin,vertexColors:true})
  const silk=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x602c18,shininess:24})
- profile(body,cotton(cloth,folds),0,[[.225,.145],[.235,.18],[.23,.25],[.22,.34],[.208,.43],[.202,.55],[.204,.66],[.21,.76],[.212,.87],[.163,1],[.2,1.23],[.218,1.315],[.185,1.36],[.078,1.407]],.744,.039)
- profile(body,obi,0,[[.208,.882],[.208,1.063],[.191,1.09]],.78)
- for(let y of [.905,.987,1.001,1.065])profile(body,gold,y,[[.211,0],[.211,.009]],.79)
+ profile(body,cotton(cloth,folds),0,[[.201,.127],[.205,.154],[.203,.21],[.201,.34],[.204,.43],[.211,.55],[.218,.66],[.218,.76],[.21,.87],[.163,1],[.2,1.23],[.218,1.315],[.185,1.36],[.078,1.407]],.744,.021)
+ profile(body,obi,0,[[.162,.882],[.168,.889],[.165,.938],[.163,1.027],[.166,1.074],[.16,1.085]],.78)
+ for(let y of [.905,.987,1.001,1.065])profile(body,gold,y,[[.168,0],[.168,.006]],.788)
  const edging=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const sole=new RoundedBoxGeometry(.103,.031,.237,3,.009)
+ const tooth=new RoundedBoxGeometry(.096,.019,.026,2,.003)
  for(let k of [-1,1]){
-  part(body,brocade(k),silk,0,.99,.193)
-  part(body,ribbon(k),silk,0,0,0)
-  part(body,collar(k),edging,0,0,0)
-  const arm=new T.Group();body.add(arm);sleeves.push(arm);arm.position.set(k*.184,1.308,0)
+  part(body,brocade(k),silk,0,.99,.152,.82,.92,.81)
+  part(body,ribbon(k),silk,0,0,0,.82,1,.8)
+  part(body,fit(collar(k)),edging,0,0,0)
+  const arm=new T.Group();body.add(arm);sleeves.push(arm);arm.position.set(k*.142,1.278,.003)
   const bend={value:0};bends.push(bend)
-  part(arm,sleeveMesh(),sleeveMaterial(cloth,bend),0,0,0)
+  part(arm,sleeveMesh(),sleeveMaterial(cloth,bend),0,0,0,.751,1,.89)
   const hand=new T.Group();hands.push(hand);arm.add(hand)
   part(hand,palm(k,k===1,-1),handSkin,0,0,0)
   const foot=new T.Group();root.add(foot);feet.push(foot)
-  legs.push(part(root,new T.CylinderGeometry(.056,.043,1,16),skin,0,0,0))
-  ball(foot,skin,0,.052,-.037,.061,.036,.117)
-  part(foot,box,0x532925,0,.027,-.028,.135,.048,.25)
-  part(foot,box,obi,0,.083,-.067,.13,.017,.023)
+  legs.push(part(root,new T.CylinderGeometry(.046,.035,1,16),skin,0,0,0))
+  ball(foot,skin,0,.052,-.037,.049,.035,.115)
+  part(foot,sole,0x66342a,0,.033,-.028)
+  for(const side of [-1,1]){
+   part(foot,tooth,0x47201a,0,.01,-.028+side*.06)
+   const strap=new T.CatmullRomCurve3([
+    [0,.054,-.122],[0,.082,-.107],[side*.028,.086,-.069],
+    [side*.043,.075,-.04],[side*.047,.049,-.021]
+   ].map(p=>new T.Vector3(...p)))
+   part(foot,new T.TubeGeometry(strap,14,.008,8,false),obi,0,0,0)
+  }
  }
- ball(body,obi,0,1.013,.229,.051,.054,.035)
- part(body,cord(),new T.MeshPhongMaterial({color:gold,specular:0xffc184,shininess:22}),0,1.013,.265)
- ball(body,gold,0,1.013,.269,.014,.014,.012)
+ ball(body,obi,0,1.013,.184,.051,.054,.035)
+ part(body,cord(),new T.MeshPhongMaterial({color:gold,specular:0xffc184,shininess:22}),0,1.013,.219)
+ ball(body,gold,0,1.013,.223,.014,.014,.012)
  part(body,faces.neck,handSkin,0,0,0).rotation.y=PI
  const portrait=new T.Group()
  head.add(portrait);portrait.rotation.y=PI
@@ -104,8 +131,8 @@ export function traveler(world,texture,shadow,faces){
  const locks=faces.hairMat.clone();locks.color.setHex(0x352235)
  part(portrait,faces.hairGeo[0],locks,0,0,0,1.12,1.1,1.08)
  for(let k of [-1,1]){
-  ball(head,skin,k*.123,-.019,-.002,.017,.032,.019)
-  ball(head,gold,k*.129,-.053,-.003,.007,.012,.007)
+  ball(head,skin,k*.123,-.019,.004,.017,.031,.018)
+  ball(head,gold,k*.129,-.053,.004,.007,.012,.007)
  }
  part(portrait,faces.bun,locks,0,.133,-.117,1.17,1.14,1.14)
  part(head,box,gold,-.046,.15,.157,.41,.012,.014).rotation.z=.21
@@ -114,7 +141,8 @@ export function traveler(world,texture,shadow,faces){
   for(let j=0;j<6;j++)ball(head,i===1?0xffa06b:0xfe4141,x+.033*cos(j*PI/3),y+.033*sin(j*PI/3),.181,.023,.024,.019)
   ball(head,gold,x,y,.198,.02,.02,.02)
  }
- const lantern=new T.Group();hands[1].add(lantern);lantern.position.set(-.066,-.057,0)
+ const lantern=new T.Group();hands[1].add(lantern);lantern.scale.setScalar(.72)
+ lantern.position.set(-.029,-.057,0)
  const paper=new T.MeshBasicMaterial({color:0xffcb69})
  for(let k of [-1,1])part(lantern,box,hair,.04,-.083,k*.064,.011,.19,.011).rotation.x=-k*.65
  ball(lantern,paper,.04,-.319,0,.148,.193,.148)
@@ -130,23 +158,23 @@ export function traveler(world,texture,shadow,faces){
  let sway=0,velocity=0
  return {root,update(t,dt,speed,heading,sloped){
   root.rotation.y+=Math.atan2(sin(heading-root.rotation.y),cos(heading-root.rotation.y))*(1-Math.exp(-dt*13))
-  const {weight,swing,lift,shift,run,land}=advance(motion,root.position,root.rotation.y,1,-1,dt)
+  const {weight,swing,lift,shift,run,land}=advance(motion,root.position,root.rotation.y,1,-1,dt,.067)
   body.position.set(shift,lift+.004*sin(t*2),0)
   body.rotation.set(-.035*weight-.05*run,swing*.104,.36*shift)
   head.rotation.y=.091*swing+.068*sin(.96*t)
   // Local forward is -Z. Positive X looks up, so lower the chin going downhill.
-  const inclination=sloped?-.142*cos(root.rotation.y):-.021
+  const inclination=sloped?-.142*cos(root.rotation.y):-.059
   head.rotation.x+=(inclination+.016*sin(1.33*t)-head.rotation.x)*(1-Math.exp(-dt*7))
   sub.rotation.x=-PI/2+(sloped?-.464:0)
   for(let i=0;i<2;i++){
    const side=i?1:-1,f=motion.feet[i],leg=legs[i]
    feet[i].position.set(f.x,f.y,f.z);feet[i].rotation.x=f.pitch
-   axis.set(side*.091+shift,.362+lift,.39*f.z-.03*weight).sub(feet[i].position)
+   axis.set(side*.068+shift,.362+lift,.39*f.z-.03*weight).sub(feet[i].position)
    leg.position.copy(feet[i].position).addScaledVector(axis,.5);leg.position.y+=.046
    leg.scale.y=axis.length()-.054
    leg.quaternion.setFromUnitVectors(up,axis.normalize())
-   sleeves[i].rotation.set(side*swing*(i?.165:.36)-.094,0,side*(i?.216:.123)+.019*sin(t*2))
-   bends[i].value=.19+.14*run+.06*side*swing
+   sleeves[i].rotation.set(side*swing*(i?.165:.36)-.037,0,side*(i?.289:.156)+.019*sin(t*2))
+   bends[i].value=.31+.14*run+.06*side*swing
    wrist(hands[i],bends[i].value,.023*sin(2*t))
   }
   flutter(folds,motion,t,dt)

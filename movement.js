@@ -17,7 +17,7 @@ export function gait(seed=0){
 }
 // Coordinates are returned in the actor's own space. The traveler faces -Z,
 // the crowd faces +Z. Store the contact in world coordinates through a turn.
-export function advance(g,p,yaw,scale,forward,dt){
+export function advance(g,p,yaw,scale,forward,dt,halfStance=.088){
  const first=g.x===undefined
  const dx=first?0:p.x-g.x,dz=first?0:p.z-g.z
  const distance=hypot(dx,dz),reset=first||distance>Math.max(.8,dt*7)
@@ -36,7 +36,7 @@ export function advance(g,p,yaw,scale,forward,dt){
   const f=g.feet[i],side=i?1:-1,u=(g.phase+i*.5)%1
   const swing=clamp((u-stanceTime)/(1-stanceTime),0,1)
   const rise=sin(PI*swing)
-  const sideOffset=side*.088*scale
+  const sideOffset=side*halfStance*scale
   const reach=stride*stanceTime
   const lead=u<stanceTime?reach-2*stride*u:-reach*cos(PI*swing)
   const local=forward*lead*g.weight

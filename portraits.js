@@ -190,7 +190,7 @@ function haircut(style){
    },i%4?.139:.024,sign*i)
   }
   for(let i=0;i<9;i++){
-   const a=1.08+.028*i
+   const a=1.06+.021*i
    lock(t=>[sign*(a+.11*sin(PI*t)+.029*sin(7*t+i)),.085-((short?.088:.126)+.024*cos(i*8))*t,
     .009+.008*sin(PI*t)+.004*t],i<3?.046:.009,sign*i)
   }
