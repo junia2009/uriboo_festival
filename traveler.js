@@ -1,7 +1,8 @@
+import {advance,gait,sleeveMesh,sleeveMaterial,wrist} from './movement'
 import * as T from 'three'
 const {sin,cos,PI}=Math
 export function traveler(world,texture,shadow,faces){
- const root=new T.Group(),body=new T.Group(),head=new T.Group(),feet=[],sleeves=[]
+ const root=new T.Group(),body=new T.Group(),head=new T.Group(),feet=[],sleeves=[],hands=[],bends=[],legs=[]
  root.add(body);body.add(head);head.position.y=1.53;world.add(root)
  const fabric=texture(512,512,c=>{
   c.fillStyle='#142e61';c.fillRect(0,0,512,512)
@@ -45,15 +46,18 @@ export function traveler(world,texture,shadow,faces){
   const sash=part(body,box,obi,k*.071,.872,.191,.117,.205,.045);sash.rotation.z=k*.28
   part(body,box,gold,k*.074,.804,.216,.114,.015,.009).rotation.z=k*.28
   part(body,box,0xffefd0,k*.058,1.247,-.147,.034,.288,.018).rotation.z=-k*.49
-  const arm=new T.Group();body.add(arm);sleeves.push(arm);arm.position.set(k*.203,1.337,0)
-  const sleeve=profile(arm,cloth,0,[[.10,-.475],[.107,-.461],[.10,-.25],[.083,-.064],[.068,-.005],[0,.018]],1.39,.042)
-  sleeve.rotation.z=k*.15
-  ball(arm,skin,k*.067,-.493,-.052,.047,.075,.045)
-  const foot=new T.Group();root.add(foot);feet.push(foot);foot.position.set(k*.096,.4,0)
-  ball(foot,skin,0,-.222,0,.05,.157,.057)
-  ball(foot,skin,0,-.322,-.037,.061,.036,.117)
-  part(foot,box,0x532925,0,-.36,-.028,.135,.048,.25)
-  part(foot,box,obi,0,-.291,-.067,.13,.017,.023)
+  const arm=new T.Group();body.add(arm);sleeves.push(arm);arm.position.set(k*.184,1.308,0)
+  const bend={value:0};bends.push(bend)
+  part(arm,sleeveMesh(),sleeveMaterial(cloth,bend),0,0,0)
+  const hand=new T.Group();hands.push(hand);arm.add(hand)
+  ball(hand,skin,0,-.009,0,.032,.05,.044)
+  for(let n=0;n<4;n++)ball(hand,skin,0,-.054,-.025+n*.017,.012,.033,.011)
+  ball(hand,skin,-k*.023,-.024,-.038,.014,.029,.016)
+  const foot=new T.Group();root.add(foot);feet.push(foot)
+  legs.push(part(root,new T.CylinderGeometry(.056,.043,1,16),skin,0,0,0))
+  ball(foot,skin,0,.052,-.037,.061,.036,.117)
+  part(foot,box,0x532925,0,.027,-.028,.135,.048,.25)
+  part(foot,box,obi,0,.083,-.067,.13,.017,.023)
  }
  ball(body,gold,0,1.013,.239,.06,.06,.042)
  ball(body,skin,0,1.408,0,.076,.111,.079)
@@ -79,7 +83,7 @@ export function traveler(world,texture,shadow,faces){
   for(let j=0;j<6;j++)ball(head,i===1?0xffa06b:0xfe4141,x+.033*cos(j*PI/3),y+.033*sin(j*PI/3),.191,.023,.024,.019)
   ball(head,gold,x,y,.21,.02,.02,.02)
  }
- const lantern=new T.Group();sleeves[1].add(lantern);lantern.position.set(.068,-.492,-.061)
+ const lantern=new T.Group();hands[1].add(lantern);lantern.position.set(0,-.021,-.01)
  const paper=new T.MeshBasicMaterial({color:0xffcb69})
  for(let k of [-1,1])part(lantern,box,hair,.04,-.083,k*.064,.011,.19,.011).rotation.x=-k*.65
  ball(lantern,paper,.04,-.319,0,.148,.193,.148)
@@ -90,23 +94,44 @@ export function traveler(world,texture,shadow,faces){
  for(let y of [-.13,-.508])part(lantern,new T.CylinderGeometry(.087,.087,.043,16),hair,.04,y,0)
  const sub=part(root,new T.PlaneGeometry(),shadow,0,.028,0,1.31,1.55,1);sub.rotation.x=-PI/2
  const light=new T.PointLight(0xff782b,1.68,2.4,1.5);light.position.set(.12,-.34,.14);lantern.add(light)
- let phase=0,amount=0
+ const motion=gait(),up=new T.Vector3(0,1,0),axis=new T.Vector3()
+ const base=hem.geometry.attributes.position.array.slice()
+ let sway=0,velocity=0
  return {root,update(t,dt,speed,heading,sloped){
-  phase+=dt*speed*4.34
-  amount+=((speed>.1?1:0)-amount)*Math.min(dt*12,1)
-  const stride=sin(phase)*amount
   root.rotation.y+=Math.atan2(sin(heading-root.rotation.y),cos(heading-root.rotation.y))*(1-Math.exp(-dt*13))
-  body.position.y=.027*Math.abs(stride)+.005*sin(t*2);body.rotation.y=stride*.118
-  body.rotation.x=-.028*speed;head.rotation.y=-stride*.15+.09*sin(.96*t)
-  hem.rotation.z=stride*.037
+  const {weight,swing,lift,shift,run,land}=advance(motion,root.position,root.rotation.y,1,-1,dt)
+  body.position.set(shift,lift+.004*sin(t*2),0)
+  body.rotation.set(-.035*weight-.05*run,swing*.104,.36*shift)
+  head.rotation.y=.091*swing+.068*sin(.96*t)
+  head.rotation.x=sloped?.095:.028*sin(1.33*t)
   sub.rotation.x=-PI/2+(sloped?-.464:0)
   for(let i=0;i<2;i++){
-   const m=i?1:-1;feet[i].rotation.x=m*stride*.46
-   feet[i].position.y=.4+amount*Math.max(0,m*cos(phase))*.081
-   sleeves[i].rotation.x=.13-m*stride*(i?.19:.43)
-   sleeves[i].rotation.z=m*(.08+.03*sin(t*2))
+   const side=i?1:-1,f=motion.feet[i],leg=legs[i]
+   feet[i].position.set(f.x,f.y,f.z);feet[i].rotation.x=f.pitch
+   axis.set(side*.091+shift,.362+lift,.39*f.z-.03*weight).sub(feet[i].position)
+   leg.position.copy(feet[i].position).addScaledVector(axis,.5);leg.position.y+=.046
+   leg.scale.y=axis.length()-.054
+   leg.quaternion.setFromUnitVectors(up,axis.normalize())
+   sleeves[i].rotation.set(side*swing*(i?.165:.36)-.094,0,side*(i?.216:.123)+.019*sin(t*2))
+   bends[i].value=.19+.14*run+.06*side*swing
+   wrist(hands[i],bends[i].value,.023*sin(2*t))
   }
-  lantern.rotation.x=-.14+.31*amount*sin(phase-.6)+.04*sin(t*2)
-  lantern.rotation.z=.06*sin(phase)-.06
+  // The lower folds follow the leading shin without moving the obi or collar.
+  const pos=hem.geometry.attributes.position
+  for(let j=0;j<pos.count;j++){
+   const x=base[j*3],y=base[j*3+1],z=base[j*3+2]
+   if(y>.86)continue
+   const f=motion.feet[x<0?0:1],w=(1-y/.86)**2
+   pos.setXYZ(j,x-shift*w,y+Math.max(0,f.y)*w,z+w*(.71*f.z+.014*sin(t*3+x*18)))
+  }
+  pos.needsUpdate=true
+  // Damped swing about the handle, integrated in short steps at low frame rates.
+  for(let left=Math.min(dt,.1);left>0;left-=1/120){
+   const h=Math.min(left,1/120)
+   velocity+=(24*(.18*swing-sway)-5*velocity)*h;sway+=velocity*h
+  }
+  lantern.rotation.x=sway-sleeves[1].rotation.x-hands[1].rotation.x-body.rotation.x
+  lantern.rotation.z=-sleeves[1].rotation.z+.035*sin(t*2.1)
+  return land
  }}
 }

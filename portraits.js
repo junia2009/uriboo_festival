@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {clock} from './atmosphere'
 const {PI,cos,sin,exp,abs}=Math
 const bell=(a,b,w,h)=>exp(-(a*a/(w*w)+b*b/(h*h)))
 // Closed horizontal sections with shared normals across the back seam.
@@ -18,15 +17,15 @@ function skin(rows,columns,point){
 }
 const face=skin(42,56,(a,v)=>{
  const y=.31*v-.146,h=abs(a)
- const jaw=.72+.28*T.MathUtils.smoothstep(y,-.128,-.02)
+ const jaw=.81+.19*T.MathUtils.smoothstep(y,-.128,-.02)
  const radius=Math.sqrt(Math.max(0,1-((y-.009)/.155)**2))
  const x=.116*radius*jaw*sin(a),l=abs(x)
  let z=.127*radius*cos(a)+.037*T.MathUtils.smoothstep(-y,.034,.14)
  if(h<1.54){
   // Cheekbones, orbital hollows, brow, nasal bridge, philtrum and lips.
-  z+=.012*bell(l-.061,y+.036,.032,.031)-.009*bell(l-.047,y-.001,.027,.015)
-  z+=.009*bell(l-.046,y-.023,.031,.014)+.016*bell(x,y+.013,.013,.037)
-  z+=.022*bell(x,y+.034,.016,.013)+.006*bell(l-.013,y+.04,.009,.006)
+  z+=.012*bell(l-.061,y+.036,.032,.031)-.005*bell(l-.047,y-.001,.027,.015)
+  z+=.005*bell(l-.046,y-.023,.031,.014)+.016*bell(x,y+.013,.013,.037)
+  z+=.016*bell(x,y+.034,.016,.013)+.006*bell(l-.013,y+.04,.009,.006)
   z+=.008*bell(x,y+.068,.027,.016)-.003*bell(x,y+.052,.004,.008)
   z+=.008*bell(x,y+.11,.039,.023)
  }
@@ -59,13 +58,13 @@ function complexion(c,w,h,style){
   c.beginPath();c.moveTo(.19,2);c.quadraticCurveTo(.41,-19,.7,-5);c.lineTo(.61,-2)
   c.quadraticCurveTo(.41,-11,.19,2);c.fillStyle='#321e25';c.fill()
   const brow=style?-26:-31
-  c.beginPath();c.moveTo(.17,-20);c.quadraticCurveTo(.48,brow-12,.756,brow+5)
-  c.quadraticCurveTo(.5,brow-4,.21,-14);c.fillStyle=style?'#412525':'#593535';c.fill()
+  c.beginPath();c.moveTo(.17,-26);c.quadraticCurveTo(.48,brow-7,.756,brow+5)
+  c.quadraticCurveTo(.5,brow+1,.21,-21);c.fillStyle=style?'#412525':'#593535';c.fill()
   c.restore()
  }
  c.beginPath();c.moveTo(-.306,65);c.bezierCurveTo(-.12,70,-.06,60,0,65);c.bezierCurveTo(.08,60,.14,70,.306,65)
- c.quadraticCurveTo(0,89,-.306,65);c.fillStyle=style?'#b46151':'#c94e53';c.fill()
- c.beginPath();c.moveTo(-.306,65);c.quadraticCurveTo(0,73,.306,65);c.lineWidth=.017;c.strokeStyle='#632c2c';c.stroke()
+ c.quadraticCurveTo(0,84,-.306,65);c.fillStyle=style?'#b46151':'#c94e53';c.fill()
+ c.beginPath();c.moveTo(-.306,65);c.quadraticCurveTo(0,69,.306,65);c.lineWidth=.017;c.strokeStyle='#632c2c';c.stroke()
 }
 // Smooth crowns with individually swept ridges, side locks and a gathered nape.
 function haircut(style){
@@ -93,18 +92,35 @@ export function portraits(texture){
  const hairMat=new T.MeshPhongMaterial({map:hairMap,side:T.DoubleSide,specular:0x402831,shininess:21})
  const faces=[0,1].map(i=>{
   const m=new T.MeshLambertMaterial({map:texture(1024,512,(c,w,h)=>complexion(c,w,h,i)),emissive:0x1b0c0a})
+  // Per-person controls survive visible-instance compaction and reflections.
   m.onBeforeCompile=s=>{
-   s.uniforms.now=clock
-   s.vertexShader='varying float blink;uniform float now;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   s.vertexShader='attribute vec4 expression; varying vec4 mood;\n'+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    float k=fract(now*.241+instanceMatrix[3].x*.051+instanceMatrix[3].z*.016);
-    blink=1.-smoothstep(.0,.019,abs(k-.5));
+    mood=expression;
+    float cheek=exp(-dot((position.xy-vec2(sign(position.x)*.052,-.042))/vec2(.036,.026),
+                         (position.xy-vec2(sign(position.x)*.052,-.042))/vec2(.036,.026)));
+    float lip=exp(-pow(abs(position.y+.069)/.018,2.)-pow(abs(position.x)/.037,2.));
+    float front=smoothstep(.04,.088,position.z);
+    transformed.y+=front*(mood.y*(.007*cheek+.005*lip*abs(position.x)/.030)-.002*lip*mood.w);
+    transformed.z+=.004*front*cheek*mood.y;
    `)
-   s.fragmentShader='varying float blink;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-    vec2 uvEye=vMapUv;
-    float lid=blink*(1.-smoothstep(.025,.055,abs(uvEye.y-.471)))*smoothstep(.027,.045,abs(uvEye.x-.5));
-    uvEye.y+=lid*sign(uvEye.y-.471)*.037;
-    diffuseColor*=texture2D(map,uvEye);
+   s.fragmentShader='varying vec4 mood;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    vec2 coord=vMapUv;
+    float x=abs(coord.x-.5),eyeY=coord.y-.471;
+    float eyeMask=smoothstep(.024,.043,x)*(1.-smoothstep(.085,.114,x));
+    float opening=1.-smoothstep(.019,.044,abs(eyeY));
+    float closeEye=min(.97,mood.x+.05*mood.y);
+    coord.x-=.009*mood.z*opening*eyeMask;
+    coord.y+=eyeY*closeEye*4.8*opening*eyeMask;
+    coord.y-=.006*mood.y*eyeMask*(1.-smoothstep(.016,.055,abs(eyeY-.088)));
+    float lipMask=(1.-smoothstep(.038,.057,x))*(1.-smoothstep(.014,.055,abs(coord.y-.251)));
+    coord.y-=lipMask*(mood.y*.008*smoothstep(.0,.045,x)+mood.w*(coord.y-.251)*.31);
+    vec4 skinTone=texture2D(map,coord);
+    float mouth=lipMask*(1.-smoothstep(.002,.008,abs(coord.y-.249)))*(1.-smoothstep(.018,.035,x));
+    skinTone.rgb=mix(skinTone.rgb,vec3(.084,.017,.016),mouth*mood.w);
+    float crease=1.-smoothstep(.002,.007,abs(eyeY-.008*(x-.06)));
+    skinTone.rgb=mix(skinTone.rgb,vec3(.063,.028,.019),eyeMask*crease*mood.x);
+    diffuseColor*=skinTone;
    `)
   }
   return m

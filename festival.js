@@ -1,3 +1,4 @@
+import {advance,gait,sleeveMesh,sleeveMaterial,wrist,approach} from './movement'
 import {koi} from './koi'
 import {market,replaced} from './market'
 import {portraits,fabrics,lapel} from './portraits'
@@ -129,6 +130,7 @@ function garment(profile){
  g.computeVertexNormals()
  return g
 }
+const drape=sleeveMesh(),woven=cloth.map(m=>sleeveMaterial(m))
 const robe=garment([[.173,.17],[.206,.21],[.189,.66],[.194,.94],[.158,1.09],[.211,1.3],[.205,1.345],[.108,1.396],[.05,1.398]])
 const sleeve=garment([[.066,-.48],[.102,-.45],[.087,-.26],[.092,-.08],[.078,-.016],[.045,.014],[0,.02]])
 function person(x,z,angle,walk=false,vendor=false,carry=false){
@@ -140,7 +142,7 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  const skin=rand()>.5?0xf5ba90:0xd59572,hair=rand()>.5?0x251a22:0x4d3026
  const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);parent=g;return g}
  const style=locals.length, silk=cloth[style%3===2?3:style%3]
- const body=group(0,0,0),arms=[],legs=[]
+ const body=group(0,0,0),arms=[],legs=[],hands=[],ankles=[]
  shape(robe,vendor||carry?cloth[3]:silk,fabric,0,carry?.62:0,0,1,carry?.56:1,.69)
  for(let k of [-1,1]){
   shape(lapels,trim,0xffffff,0,0,k===1?.008:0,k,1,1)
@@ -167,14 +169,15 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
    pole(0xf8ebe0,0,-.02,.258,.047,.25,.146)
    ball(skin,0,.107,.283,.055,.059,.05)
   }else{
-   shape(sleeve,vendor?cloth[3]:silk,fabric,0,0,0,1,1,1.29,0,0,.084*k)
-   ball(skin,k*.038,-.476,.036,.036,.054,.044)
-   for(let j=0;j<4;j++)shape(finger,matte,skin,k*.039,-.519,.009+j*.017,.012,.036-.004*Math.abs(j-1),.01,-.16,0,-k*.14)
-   shape(finger,matte,skin,k*.018,-.479,.076,.014,.034,.014,-.61,0,.35*k)
+   shape(drape,woven[vendor?3:cloth.indexOf(silk)],fabric,0,0,0,1,1,1)
+   const hand=new T.Group();parent.add(hand);hands.push(hand);parent=hand
+   ball(skin,0,-.014,0,.029,.054,.041)
+   for(let j=0;j<4;j++)shape(finger,matte,skin,0,-.06,-.026+j*.017,.012,.036-.004*Math.abs(j-1),.01,-.16,0,-k*.14)
+   shape(finger,matte,skin,-k*.017,-.026,.039,.014,.034,.014,-.61,0,.35*k)
    if(!vendor&&k===1&&locals.length%3===1){
-    pole(0xc18d52,.04,-.44,.11,.012,.18)
-    ball(0xffe9c4,.04,-.277,.11,.128,.127,.015)
-    ball(0xde392d,.04,-.277,.125,.073,.072,.009)
+    pole(0xc18d52,.01,.01,.045,.009,.19,.51)
+    ball(0xffe9c4,.01,.157,.13,.128,.127,.015)
+    ball(0xde392d,.01,.157,.145,.073,.072,.009)
    }
   }
   legs.push(group(.083*k,.39,0))
@@ -182,9 +185,15 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
    pole(0x172038,0,.135,0,.081,.485)
    pole(0xf1e2d8,0,-.19,0,.061,.243)
    pole(0x263250,0,-.113,0,.067,.052)
-  }else pole(0xd19b76,0,-.2,0,.048,.254)
-  ball(0x452822,0,-.335,.026,.065,.031,.127)
-  ball(0xefddc6,0,-.302,.03,.05,.029,.091)
+   ball(0x452822,0,-.335,.026,.065,.031,.127)
+   ball(0xefddc6,0,-.302,.03,.05,.029,.091)
+  }else{
+   pole(skin,0,.5,0,.042,1)
+   ankles.push(group(k*.088,0,0))
+   ball(0x452822,0,.032,.024,.061,.025,.121)
+   ball(skin,0,.067,.022,.052,.031,.098)
+   for(let j of [-1,1])shape(finger,matte,obi,j*.025,.092,.044,.01,.009,.05,0,-j*.52)
+  }
  }
  const head=group(0,1.544,0)
  pole(skin,0,-.132,0,.069,.125)
@@ -207,7 +216,8 @@ function person(x,z,angle,walk=false,vendor=false,carry=false){
  }
  p.scale.setScalar(vendor?.966+.023*(style%5):.88+rand()*.14)
  if(carry)p.scale.setScalar(1)
- const actor={carry,p,body,head,arms,legs,vendor,walk,pause:0,visit:0,speed:.58+.29*rand(),dir:cos(angle),start:x,seed:rand()*12}
+ head.userData.expression=new T.Vector4()
+ const actor={fan:style%3===1,carry,p,body,head,arms,legs,ankles,hands,gait:gait(style*.38196),watch:0,lookTime:0,vendor,walk,pause:0,visit:0,speed:.58+.29*rand(),dir:cos(angle),start:x,seed:rand()*12}
  locals.push(actor);if(walk)people.push(actor)
  parent=world;return actor
 }
@@ -215,11 +225,11 @@ const vapor=new T.SpriteMaterial({map:texture(64,64,c=>{
  const g=c.createRadialGradient(32,32,1,32,32,32)
  g.addColorStop(0,'#ffedd6bb');g.addColorStop(1,'#fff6f200');c.fillStyle=g;c.fillRect(0,0,64,64)
 }),transparent:true,depthWrite:false})
+const up=new T.Vector3(0,1,0),shin=new T.Vector3()
 function streetLife(t,dt){
  for(const a of locals){
   if(a.carry)continue
   const {p,body,arms,legs,walk,vendor,speed,dir,start,head,seed}=a
-  let stride=sin(t*speed*8.6+seed)
   if(walk){
    const z=p.position.z
    a.pause=Math.max(0,a.pause-dt)
@@ -230,17 +240,14 @@ function streetLife(t,dt){
      a.pause=1.85+seed*.22;a.visit=12+seed
     }
    }
-   if(a.pause)stride=0
-   else p.position.z+=speed*dt*a.dir
+   if(!a.pause)p.position.z+=speed*dt*a.dir
    const turn=(a.pause?Math.sign(start)*pi/2:a.dir>0?0:pi)-p.rotation.y
    p.rotation.y+=Math.atan2(sin(turn),cos(turn))*Math.min(1,dt*5)
    let dz=p.position.z-player.z
    let side=Math.sign(start),avoid=Math.abs(dz)<1.55&&Math.abs(start-player.x)<.56
    let goal=avoid?(player.x*side>1.32?.67:1.91)*side:a.pause?1.83*side:side*(a.dir>0?.97:1.59)
    p.position.x+=(goal-p.position.x)*Math.min(1,dt*4)
-   body.position.y=.022*Math.abs(stride)
-   body.rotation.y=.09*stride
-   for(let i=0;i<2;i++)legs[i].rotation.x=(i?1:-1)*stride*.36
+
   }
   p.visible=!walk||Math.hypot(p.position.x-player.x,p.position.z-player.z)>.58
   if(race.active&&!vendor)p.visible=false
@@ -249,21 +256,54 @@ function streetLife(t,dt){
    const u=T.MathUtils.clamp(((p.position.x-eye.position.x)*dx+(p.position.z-eye.position.z)*dz)/(dx*dx+dz*dz+.0001),0,1)
    if(Math.hypot(p.position.x-eye.position.x-dx*u,p.position.z-eye.position.z-dz*u)<.59)p.visible=false
   }
-  const facing=vendor&&Math.abs(p.position.z-player.z)<2.45
-  head.rotation.y=facing?Math.atan((player.z-p.position.z)/(p.position.x-player.x)):.25*sin(t*.76+seed)
-  head.rotation.x=vendor&&!facing?.23+.06*sin(3*t+seed):.043*sin(t*2+seed)
-  if(!walk)body.position.y=.005*sin(t*2+seed)
-  body.rotation.z=.014*sin(t*1.7+seed)
-  if(vendor){
-   body.rotation.y=.13*sin(t*1.5+seed)
-   for(let j=0;j<2;j++){
-    arms[j].rotation.z=(j?-.16:.16)*(.74+.4*cos(t*2+seed))
-    arms[j].position.z=(j?1:-1)*.033*sin(1.6*t+seed)
-   }
+  const gaitState=advance(a.gait,p.position,p.rotation.y,p.scale.x,1,dt)
+  const {weight,swing,shift,lift}=gaitState
+  const breath=sin(t*1.87+seed)
+  const dx=eye.position.x-p.position.x,dz=eye.position.z-p.position.z
+  const angle=Math.atan2(dx,dz)-p.rotation.y
+  const turn=Math.atan2(sin(angle),cos(angle))
+  const dist=Math.hypot(dx,dz)
+  const interested=dist<(vendor?3.65:2.85)&&Math.abs(turn)<(vendor?1.18:.98)
+  a.lookTime=interested?a.lookTime+dt:0
+  const notice=interested&&(vendor||a.lookTime<1.6||sin(t*.94+seed)>.7)
+  a.watch=approach(a.watch,notice?1:0,notice?5:2.6,dt)
+  const attention=a.watch,welcome=vendor&&a.lookTime<1.5?sin(a.lookTime*pi/1.5)**2:0
+  const task=sin(t*(1.47+.046*seed)+seed)
+  const target=attention*turn*.71+(1-attention)*(.13*task+(a.pause?.09:0))
+  head.rotation.y=approach(head.rotation.y,target,6,dt)
+  const tilt=Math.atan2(p.position.y+1.54*p.scale.y-eye.position.y,Math.max(.6,dist))
+  head.rotation.x=approach(head.rotation.x,
+    (1-attention)*(vendor?.29+.084*task:walk?.028:.14)+attention*T.MathUtils.clamp(tilt,-.23,.23)+welcome*.158,7,dt)
+  head.rotation.z=.032*sin(.96*t+seed)-attention*.047
+  const blink=Math.pow(Math.max(0,cos(t*(1.39+.04*seed)+seed+sin(t*.87+seed)*.36)),190)
+  const smile=(vendor?.13:.04)+attention*(vendor?.83:.39)+.045*breath
+  const gaze=T.MathUtils.clamp(1.9*(turn-head.rotation.y),-1,1)*attention+.085*sin(t*3.3+seed)
+  head.userData.expression.set(blink,smile,gaze,welcome*(.5+.5*sin(17*t)))
+  body.rotation.y=-.091*swing+(vendor?.12*task:0)+.19*attention*turn
+  body.rotation.x=(vendor?.063+.07*welcome:.026*weight)
+  body.rotation.z=.014*breath+.48*shift
+  body.position.set(shift,.0045*breath+lift,.0)
+  head.position.set(0,1.539,0).applyQuaternion(body.quaternion).add(body.position)
+  for(let i=0;i<2;i++){
+   const k=i?1:-1,f=gaitState.feet[i]
+   const shoe=a.ankles[i]
+   shoe.position.set(f.x,f.y,f.z)
+   shoe.rotation.x=f.pitch
+   const leg=legs[i]
+   leg.position.copy(shoe.position);leg.position.y+=.071
+   shin.set(k*.084+shift,.35+lift,.34*f.z+.031*weight).sub(leg.position)
+   leg.scale.y=shin.length()
+   leg.quaternion.setFromUnitVectors(up,shin.normalize())
+   const arm=arms[i]
+   arm.position.set(.179*k,1.311,.004).applyQuaternion(body.quaternion).add(body.position)
+   const serve=vendor?sin(t*(1.47+.046*seed)+seed+i*2.13):0
+   const fan=!vendor&&a.fan&&i===1?(1-weight)*(.5+.5*sin(t*3.4+seed)):0
+   const bend=vendor?-.89-.23*serve+.24*welcome:-.23-.14*(1-weight)-.64*fan-.08*k*swing
+   arm.rotation.set(vendor?-.32-.21*serve+.17*welcome:-.29*k*swing-.085-.22*fan,
+    body.rotation.y-(vendor?.24*k:0),k*(.119+.043*breath+(vendor?.09*serve:0)),'YXZ')
+   arm.userData.bend=bend
+   wrist(a.hands[i],bend,.085*task+.44*fan)
   }
-  head.position.y=1.544+body.position.y
-  arms[0].rotation.x=vendor?-1.05+.26*sin(t*1.76+seed):walk?stride*.29:-.41
-  arms[1].rotation.x=vendor?-1.01+.17*cos(t*1.76+seed):walk?-stride*.29:-.52
  }
  for(let {sprite,x,z,k} of foam){
   let a=(t*.63+k*.317)%1
@@ -362,12 +402,19 @@ for(let {g,m,parent,list} of batches.values()){
  const k=g.uuid+m.uuid+(parent===world?'fixed':'live')
  if(!poses.has(k))poses.set(k,{g,m,instances:[]})
  const out=poses.get(k).instances
- for(let [matrix,col] of list)out.push({matrix,col,parent})
+ let actor=parent
+ while(actor!==world&&actor.parent!==world)actor=actor.parent
+ for(let [matrix,col] of list)out.push({matrix,col,parent,actor})
 }
 batches.clear()
 const motion=[],transform=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),1.63),frustum=new T.Frustum()
 for(let {g,m,instances} of poses.values()){
- const mesh=new T.InstancedMesh(g,m,instances.length)
+ const dynamic=g===faces.face||g===drape
+ const mesh=new T.InstancedMesh(dynamic?g.clone():g,m,instances.length)
+ if(dynamic){
+  const width=g===drape?1:4
+  mesh.geometry.setAttribute(g===drape?'elbow':'expression',new T.InstancedBufferAttribute(new Float32Array(instances.length*width),width).setUsage(T.DynamicDrawUsage))
+ }
  if(m.isMeshLambertMaterial)mesh.receiveShadow=true
  if(instances[0].parent!==world&&!m.transparent)mesh.layers.enable(3)
  instances.forEach(({matrix,col},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,col)})
@@ -386,12 +433,16 @@ function animateBatches(){
  }
  for(const {mesh,instances} of motion){
   let count=0
-  for(const {matrix,parent,col} of instances){
-   const actor=parent.parent===world?parent:parent.parent
+  const {elbow,expression}=mesh.geometry.attributes
+  for(const {matrix,parent,col,actor} of instances){
    if(!actor.userData.draw||!parent.visible)continue
+   if(expression)parent.userData.expression.toArray(expression.array,count*4)
+   if(elbow)elbow.setX(count,parent.userData.bend)
    mesh.setMatrixAt(count,transform.multiplyMatrices(parent.matrixWorld,matrix))
    mesh.setColorAt(count++,col)
   }
+  if(expression)expression.needsUpdate=true
+  if(elbow)elbow.needsUpdate=true
   mesh.count=count
   mesh.instanceMatrix.needsUpdate=true
   mesh.instanceColor.needsUpdate=true
@@ -682,8 +733,7 @@ function walk(dt){
  slide(p,vx*dt,vz*dt)
  const dist=Math.hypot(x-p.x,z-p.z)
  if(dist>.001)heading=Math.atan2(x-p.x,z-p.z)
- const prev=bob;bob+=dist*4.9
- if(Math.floor(prev/pi)!==Math.floor(bob/pi))step(p)
+ bob+=dist*4.9
  near=null;let best=4
  for(let a of stalls){
   let dx=a.s*2.76-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),dot=(-dx*sin(yaw)-dz*cos(yaw))/d
@@ -735,7 +785,7 @@ function camera(dt,t,speed){
  eye.position.set(p.x+range*s,Math.max(y,height(p.z+range*c,p.x+range*s)+1.01)+(range?0:.018*sin(bob)),p.z+range*c)
  eye.rotation.set(pitch,yaw,0,'YXZ')
  travelerModel.root.visible=range>1
- travelerModel.update(t,dt,speed,heading,stairs(p.z,p.x))
+ if(travelerModel.update(t,dt,speed,heading,stairs(p.z,p.x))&&started&&!touring)step(p)
  procession(dt)
  if(viewing)travelerModel.root.visible=false
  if(touring){
