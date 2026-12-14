@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
-const {height,slide,valid,stairs}=await import('data:text/javascript;base64,'+readFileSync(new URL('../route.js',import.meta.url)).toString('base64'))
+const {height,slide,valid,stairs,fixtures,clearance,landing,free}=await import('data:text/javascript;base64,'+readFileSync(new URL('../route.js',import.meta.url)).toString('base64'))
 const p={x:0,y:12,z:50.61}
 assert.equal(height(p.z),12)
 slide(p,0,-14.61)
@@ -42,3 +42,23 @@ assert(!valid(0,76))
 slide(grove,0,-17)
 assert(Math.abs(grove.x)<.001&&grove.z<58)
 console.log('風鈴の小径と池の縁を往復')
+const guest={x:1,z:4,r:.62},blocks=[...fixtures(),guest]
+const run={x:1,y:0,z:0}
+slide(run,0,9,blocks)
+assert(Math.abs(run.z-3.38)<1e-6)
+slide(run,-.7,1,blocks)
+assert(run.x<.4&&run.z>3.38&&free(run.x,run.z,blocks))
+Object.assign(run,{x:1,z:4})
+landing(run,blocks)
+assert(free(run.x,run.z,blocks))
+const lamp={x:3.38,z:50.39,r:.48}
+Object.assign(run,{x:lamp.x,z:53})
+slide(run,0,-3,blocks)
+assert(Math.abs(clearance(run.x,run.z,lamp))<1e-6)
+const shrine={x:0,z:34.78,w:2.17,d:.64,r:.68}
+Object.assign(run,{x:0,z:36.94})
+slide(run,0,-4,[shrine])
+assert(Math.abs(run.z-36.1)<1e-6)
+slide(run,4,0,[shrine])
+assert(run.x>3.9)
+console.log('走行、斜めの接触、移動先の重なり、行灯、神輿の脇の通行を確認')

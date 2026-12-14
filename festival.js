@@ -16,7 +16,7 @@ import {lanternRun} from './lanternRun'
 import {finish} from './finish'
 import {valley} from './valley'
 import {traveler} from './traveler'
-import {stairs,height,slide,valid} from './route'
+import {stairs,height,slide,valid,fixtures,landing,clearance} from './route'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import {historyFor,openStall,playing,stamps,tone,sound,snacks} from './stalls'
@@ -297,6 +297,7 @@ const vapor=new T.SpriteMaterial({map:texture(64,64,c=>{
 const up=new T.Vector3(0,1,0),shin=new T.Vector3()
 function streetLife(t,dt){
  for(const g of visitors)g.greeting=Math.max(0,g.greeting-dt)
+ for(const g of visitors){g.previous=g.distance;g.wait=false}
  parade(visitors,dt)
  for(const a of locals){
   if(a.carry)continue
@@ -309,8 +310,10 @@ function streetLife(t,dt){
    const aisle=Math.abs(z)<16.7
    const avoid=aisle&&Math.abs(player.x)<.8?.29*(1-T.MathUtils.smoothstep(Math.abs(z-player.z),.8,2.65)):0
    const lateral=pause?.194:avoid
-   p.position.x=approach(p.position.x,x+Math.sign(x)*lateral,9,dt)
-   p.position.z=z
+   a.nextX=approach(p.position.x,x+Math.sign(x)*lateral,9,dt)
+   a.nextZ=z
+   // Keep companions together when one of them has to yield.
+   if(!race.active&&Math.hypot(a.nextX-player.x,z-player.z)<a.block.r)party.wait=true
    a.pause=party.stop
    a.facing=pause?Math.sign(x)*pi*.5:angle
   }
@@ -322,19 +325,17 @@ function streetLife(t,dt){
  }
  for(const a of locals){
   if(a.carry)continue
+  if(a.walk){
+   if(a.party.wait)a.party.distance=a.party.previous
+   else a.p.position.set(a.nextX,0,a.nextZ)
+  }
   const {p,body,arms,legs,walk,vendor,head,seed,guest,friend}=a
   const hello=T.MathUtils.smoothstep(a.hello,0,.53)
   const chat=friend&&!a.hello ? .5+.5*sin(t*1.29+a.party.id*2.5) : 0
   const talking=chat*chat
   const lookAtFriend=friend?Math.atan2(friend.p.position.x-p.position.x,friend.p.position.z-p.position.z)-p.rotation.y:0
   const glance=T.MathUtils.clamp(Math.atan2(sin(lookAtFriend),cos(lookAtFriend)),-1,1)*talking
-  p.visible=!walk||Math.hypot(p.position.x-player.x,p.position.z-player.z)>.58
-  if(race.active&&!vendor)p.visible=false
-  if(!vendor){
-   const dx=player.x-eye.position.x,dz=player.z-eye.position.z
-   const u=T.MathUtils.clamp(((p.position.x-eye.position.x)*dx+(p.position.z-eye.position.z)*dz)/(dx*dx+dz*dz+.0001),0,1)
-   if(Math.hypot(p.position.x-eye.position.x-dx*u,p.position.z-eye.position.z-dz*u)<.59)p.visible=false
-  }
+  p.visible=vendor||!race.active
   const gaitState=advance(a.gait,p.position,p.rotation.y,p.scale.x,1,dt)
   flutter(body.userData.folds,gaitState,t+seed,dt)
   const {weight,swing,shift,lift}=gaitState
@@ -458,11 +459,23 @@ for(const side of [-1,1])for(const offset of [-1.98,-1.24,1.24,1.98]){
  carriers.push({actor,offset,side})
 }
 let mikoshi,festivalTime=-5,beatIndex=-1,viewing=false,viewpoint=0,cheer=0
+// The two beams and their bearers move as one body. Leave the north
+// side of the bridge open even when the procession is waiting.
+const convoy={x:15.87*sin(festivalTime*.075),z:34.78,w:2.17,d:.64,r:.68}
+const blocks=[...fixtures(),convoy]
+for(const a of people){
+ a.block={get x(){return a.p.position.x},get z(){return a.p.position.z},r:.305+.29*a.p.scale.x}
+ blocks.push(a.block)
+}
+let processionClock=0
 function procession(dt){
- festivalTime+=dt
+ processionClock+=dt
+ const next=15.87*sin((festivalTime+dt)*.075)
+ if(race.active||clearance(player.x-next+convoy.x,player.z,convoy)>=0)festivalTime+=dt
  const t=festivalTime,phase=t*.075
  const x=15.87*sin(phase),z=34.78+.056*sin(4*t),dir=cos(phase)>0?1:-1
- const beat=t*pi/.48,bounce=.047*sin(2*beat)+cheer*.105
+ convoy.x=x
+ const beat=processionClock*pi/.48,bounce=.047*sin(2*beat)+cheer*.105
  cheer=Math.max(0,cheer-dt*2.3)
  mikoshi.visible=!race.active
  mikoshi.position.set(x,6+bounce,z)
@@ -484,7 +497,7 @@ function procession(dt){
    arms[k].rotation.y=supporting?0:.16*(k?1:-1)
   }
  }
- const beatNo=Math.floor(t/.48)
+ const beatNo=Math.floor(processionClock/.48)
  if(beatNo!==beatIndex){
   beatIndex=beatNo
   const volume=viewing?1:Math.max(0,1-Math.hypot(player.x-x,player.z-z)/15)
@@ -831,7 +844,7 @@ $('place').onclick=()=>{
   detail.textContent=(best.s<0?'西':'東')+Math.round(Math.hypot(best.s*2.76-p.x,z))+'m　'+([3,5,6,7].includes(id)?'味見':historyFor(id))+' 〉'
   btn.append(label,detail)
   btn.onclick=()=>{
-   book.close();freeze();player.set(best.s*.84,0,best.z);heading=yaw=-best.s*pi/2
+   book.close();freeze();player.set(best.s*.84,0,best.z);landing(player,blocks);heading=yaw=-best.s*pi/2
    manual=false;pitch=-.09;near=best;$('hud').classList.remove('clear')
    $('action').click()
   }
@@ -864,7 +877,7 @@ function beginRun(){
 }
 $('challenge').onclick=$('again').onclick=$('raceBook').onclick=beginRun
 $('stop').onclick=$('free').onclick=()=>{
- race.stop();$('hud').hidden=false;resetAngle();keys.clear();lastText=''
+ race.stop();landing(player,blocks);$('hud').hidden=false;resetAngle();keys.clear();lastText=''
 }
 
 function walk(dt){
@@ -876,7 +889,7 @@ function walk(dt){
  vx+=((u*cos(yaw)+v*sin(yaw))*scale-vx)*accel
  vz+=((v*cos(yaw)-u*sin(yaw))*scale-vz)*accel
  const p=player,x=p.x,z=p.z
- slide(p,vx*dt,vz*dt)
+ slide(p,vx*dt,vz*dt,blocks)
  const dist=Math.hypot(x-p.x,z-p.z)
  if(dist>.001)heading=Math.atan2(x-p.x,z-p.z)
  bob+=dist*4.9
