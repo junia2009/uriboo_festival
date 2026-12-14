@@ -15,7 +15,7 @@ actor.root.updateMatrixWorld(true)
 const bounds=new Box3(),shoulders=new Box3(),chest=new Box3(),point=new Vector3()
 actor.root.traverse(mesh=>{
  if(!mesh.isMesh)return
- if(mesh.geometry===faces.face||mesh.geometry===faces.hairGeo[0])bounds.expandByObject(mesh,true)
+ if(mesh.geometry===faces.portrait||mesh.geometry===faces.hairGeo[0])bounds.expandByObject(mesh,true)
  if(mesh.geometry.type!=='LatheGeometry')return
  const p=mesh.geometry.attributes.position
  for(let i=0;i<p.count;i++){

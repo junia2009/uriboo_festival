@@ -127,7 +127,7 @@ export function traveler(world,texture,shadow,faces){
  head.add(portrait);portrait.rotation.y=PI
  const skinMat=faces.solo
  skinMat.color.setHex(skin)
- part(portrait,faces.face,skinMat,0,0,0,1.12,1.1,1.08)
+ part(portrait,faces.portrait,skinMat,0,0,0,1.12,1.1,1.08)
  const locks=faces.hairMat.clone();locks.color.setHex(0x352235)
  part(portrait,faces.hairGeo[0],locks,0,0,0,1.12,1.1,1.08)
  for(let k of [-1,1]){
@@ -161,6 +161,8 @@ export function traveler(world,texture,shadow,faces){
   const {weight,swing,lift,shift,run,land}=advance(motion,root.position,root.rotation.y,1,-1,dt,.067)
   body.position.set(shift,lift+.004*sin(t*2),0)
   body.rotation.set(-.035*weight-.05*run,swing*.104,.36*shift)
+  const phase=t+.34*sin(1.13*t)
+  faces.blink.value=1-T.MathUtils.smoothstep(Math.abs(phase%4.31-2.16),.018,.116)
   head.rotation.y=.091*swing+.068*sin(.96*t)
   // Local forward is -Z. Positive X looks up, so lower the chin going downhill.
   const inclination=sloped?-.142*cos(root.rotation.y):-.059

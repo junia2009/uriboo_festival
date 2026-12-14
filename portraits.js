@@ -76,7 +76,25 @@ const face=skin(96,88,(a,v)=>{
  }
  return [x,y,z]
 })
-function complexion(c,w,h,style){
+// Keep the hairline and neck joint fixed while reshaping the lower face.
+function sculptPortrait(){
+ const g=face.clone(),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=abs(x)
+  const jaw=T.MathUtils.smoothstep(-y,.026,.125)
+  const front=T.MathUtils.smoothstep(z,.016,.094)
+  const cheek=bell(l-.052,y+.029,.035,.026)
+  const tip=bell(x,y+.034,.017,.013)
+  const chin=bell(x,y+.115,.055,.027)
+  const smile=bell(l-.029,y+.067,.014,.012)
+  p.setXYZ(i,x*(1-.078*jaw*front),
+   y+.006*jaw*jaw+.003*smile*front,
+   z+front*(.003*cheek-.005*tip-.005*chin+.002*smile))
+ }
+ g.computeVertexNormals()
+ return g
+}
+function complexion(c,w,h,style,hero=false){
  c.fillStyle='#fff3ea';c.fillRect(0,0,w,h)
  // Paint in angular coordinates, with zero at the centre of the face.
  c.translate(w*.5,h*.164/.31);c.scale(w/(2*PI),h/.31/1000)
@@ -103,6 +121,11 @@ function complexion(c,w,h,style){
   tint(.124,40,.074,7,'#c46d5459')
   ellipse(.092,44,.032,1.6,'#985443')
   // Irises share a light direction even though the outlines are mirrored.
+  if(hero){
+   tint(.43,-6,.36,17,'#9d505568')
+   tint(.49,13,.28,6,'#ffede08a')
+   c.translate(.393,-1);c.scale(1.12,1.09);c.translate(-.378,0)
+  }
   const lid=style?15:17
   c.beginPath();c.moveTo(.158,2)
   c.bezierCurveTo(.275,-lid*.81,.51,-lid*.72,.612,0)
@@ -114,6 +137,11 @@ function complexion(c,w,h,style){
   ellipse(.378,-1,.059,7,'#211421')
   ellipse(.378-side*.04,-3,.031,3.1,'#ffffff')
   ellipse(.378+side*.055,4,.012,1.1,'#ffe7c6')
+  if(hero){
+   ellipse(.378,-1,.077,8,'#251424')
+   ellipse(.378-side*.044,-3,.034,3.25,'#ffffff')
+   ellipse(.378+side*.047,4,.018,1.4,'#ffeac4')
+  }
   c.restore()
   c.beginPath();c.moveTo(.158,2)
   c.bezierCurveTo(.26,-lid,.54,-lid*.94,.649,-3)
@@ -122,12 +150,34 @@ function complexion(c,w,h,style){
   c.fillStyle='#362026';c.fill()
   c.beginPath();c.moveTo(.202,-7);c.quadraticCurveTo(.387,-25,.608,-8)
   c.quadraticCurveTo(.375,-22,.202,-7);c.fillStyle='#97594e87';c.fill()
-  const brow=style?-30:-32
+  if(hero){
+   c.beginPath();c.moveTo(.35,-11);c.quadraticCurveTo(.52,-11,.68,-6)
+   c.quadraticCurveTo(.62,0,.58,0);c.quadraticCurveTo(.51,-8,.35,-11)
+   c.fillStyle='#291623';c.fill()
+   for(let j=0;j<6;j++){
+    const x=.47+.024*j,y=-9+j*1.5
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+.05,y-1,x+.069,y-5)
+    c.quadraticCurveTo(x+.045,y,x,y+2);c.fill()
+   }
+  }
+  const brow=hero?-27:style?-30:-32
   c.beginPath();c.moveTo(.165,brow-1)
   c.bezierCurveTo(.31,brow-4,.54,brow-6,.706,brow+10)
   c.bezierCurveTo(.52,brow-1,.38,brow+1,.18,brow+(style?6:4))
-  c.fillStyle=style?'#523130ce':'#653c37c0';c.fill()
+  c.fillStyle=hero?'#48242ae0':style?'#523130ce':'#653c37c0';c.fill()
   c.restore()
+ }
+ if(hero){
+  tint(0,68,.37,16,'#e9566866')
+  c.beginPath();c.moveTo(-.318,63)
+  c.bezierCurveTo(-.13,68,-.11,58,0,63)
+  c.bezierCurveTo(.11,58,.13,68,.318,63)
+  c.bezierCurveTo(.11,81,-.11,81,-.318,63)
+  c.fillStyle='#cd5361';c.fill()
+  c.beginPath();c.moveTo(-.318,63);c.quadraticCurveTo(0,71,.318,63)
+  c.quadraticCurveTo(0,76,-.318,63);c.fillStyle='#79273e';c.fill()
+  tint(-.036,72,.136,2.4,'#ffdfcece')
+  return
  }
  tint(0,69,.31,13,'#db6f6c65')
  c.beginPath();c.moveTo(-.268,66);c.bezierCurveTo(-.14,67,-.09,61,0,64)
@@ -301,8 +351,23 @@ export function portraits(texture){
   return m
  })
  const solo=faces[0].clone()
- solo.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light)}
- return {neck:neck(),face,faces,hairGeo,hairMat,solo,bun:chignon(),band:hachimaki()}
+ solo.map=texture(2048,1024,(c,w,h)=>complexion(c,w,h,0,true))
+ const blink={value:0}
+ solo.onBeforeCompile=s=>{
+  s.uniforms.blink=blink
+  s.fragmentShader='uniform float blink;\n'+s.fragmentShader.replace('#include <lights_lambert_pars_fragment>',light).replace('#include <map_fragment>',`
+   vec2 uvFace=vMapUv;
+   float dx=abs(uvFace.x-.5),dy=uvFace.y-.474;
+   float eye=smoothstep(.018,.034,dx)*(1.-smoothstep(.096,.118,dx));
+   float region=eye*(1.-smoothstep(.035,.075,abs(dy)));
+   uvFace.y+=blink*region*clamp(dy*5.,-.049,.049);
+   vec3 pigment=texture2D(map,uvFace).rgb;
+   float sclera=region*(1.-smoothstep(.016,.03,abs(dy)))*smoothstep(.52,.88,pigment.g);
+   pigment=mix(pigment,vec3(.049,.012,.015),blink*eye*(1.-smoothstep(.002,.009,abs(dy))));
+   diffuseColor.rgb*=pigment*mix(vec3(1.,1.09,1.22),vec3(1.,1.9,2.55),sclera);
+  `)
+ }
+ return {neck:neck(),face,portrait:sculptPortrait(),blink,faces,hairGeo,hairMat,solo,bun:chignon(),band:hachimaki()}
 }
 
 // Printed cotton, brocade and shibori. Each pattern wraps around the garment.

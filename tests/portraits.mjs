@@ -6,8 +6,8 @@ import {Texture,Vector3} from 'three'
 const code=buildSync({entryPoints:['portraits.js'],bundle:true,write:false,format:'cjs',external:['three']}).outputFiles[0].text
 const mod={exports:{}}
 new Function('require','module',code)(createRequire(import.meta.url),mod)
-const {neck,face,hairGeo,bun,band}=mod.exports.portraits(()=>new Texture())
-for(const geometry of [neck,face,bun,band,...hairGeo]){
+const {neck,face,portrait,hairGeo,bun,band}=mod.exports.portraits(()=>new Texture())
+for(const geometry of [neck,face,portrait,bun,band,...hairGeo]){
  const {position,normal,uv}=geometry.attributes
  for(const attr of [position,normal,uv]){
   assert.equal(attr.count,position.count)
